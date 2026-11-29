@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { INSTITUTION_MESSAGE, institutionOk } from "../names";
 
 /** Supabase's default minimum; the project's own setting is the real rule. */
 export const MIN_PASSWORD = 6;
@@ -12,9 +13,10 @@ export const signInSchema = z.object({
 });
 
 export const signUpSchema = z.object({
-  fname: z.string().trim().min(2, { error: "Enter your given name (at least 2 characters)" }),
-  lname: z.string().trim().min(2, { error: "Enter your family name (at least 2 characters)" }),
-  institution: z.string().trim().min(3, { error: "Enter your institution (at least 3 characters)" }),
+  // One character is a whole name in some scripts (林, 健); see core/names.ts
+  fname: z.string().trim().min(1, { error: "Enter your given name" }),
+  lname: z.string().trim().min(1, { error: "Enter your family name" }),
+  institution: z.string().trim().refine(institutionOk, { error: INSTITUTION_MESSAGE }),
   email: emailSchema,
   password: z
     .string()
