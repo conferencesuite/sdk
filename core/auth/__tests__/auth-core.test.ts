@@ -91,11 +91,13 @@ describe("schemas", () => {
     });
   });
 
-  it("sign-up applies the same 2-character rule to both names (an earlier sign-in modal required 3 for family name)", () => {
+  it("sign-up takes names in any script: one character is a whole name, 東大 is an institution", () => {
     const ok = { fname: "Al", lname: "Li", institution: "MIT", email: "a@b.co", password: "secret1" };
     expect(signUpSchema.safeParse(ok).success).toBe(true);
-    expect(fieldErrors(signUpSchema, { ...ok, lname: "L", password: "12345" })).toEqual({
-      lname: "Enter your family name (at least 2 characters)",
+    expect(signUpSchema.safeParse({ ...ok, fname: "健", lname: "林", institution: "東大" }).success).toBe(true);
+    expect(fieldErrors(signUpSchema, { ...ok, lname: " ", institution: "UT", password: "12345" })).toEqual({
+      lname: "Enter your family name",
+      institution: "Enter your institution (at least 3 characters, or 2 in Chinese, Japanese or Korean)",
       password: "Password must be at least 6 characters",
     });
   });

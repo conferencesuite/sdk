@@ -1,3 +1,4 @@
+import { formatMoney } from "../money";
 import { REGISTRATION_ROLES, type PriceOption, type RegistrationProducts, type RegistrationRole, type SuiteProduct } from "./types";
 
 const ROLE_LABEL: Record<RegistrationRole, string> = {
@@ -13,7 +14,7 @@ export const roleLabel = (role: RegistrationRole) => ROLE_LABEL[role];
  * registration). Cheapest first. Used only to render the payment choice: the suite
  * validates the price again at checkout.
  */
-export function priceOptions(products: SuiteProduct[]): PriceOption[] {
+export function priceOptions(products: SuiteProduct[], locale = "en-US"): PriceOption[] {
   const out: PriceOption[] = [];
   for (const p of products) {
     const role = p.metadata?.role as RegistrationRole | undefined;
@@ -26,9 +27,8 @@ export function priceOptions(products: SuiteProduct[]): PriceOption[] {
       role,
       label: p.name,
       amount: price.unit_amount,
-      price: new Intl.NumberFormat("en-US", { style: "currency", currency: price.currency.toUpperCase() }).format(
-        price.unit_amount / 100,
-      ),
+      // In the price's own currency and digits: ¥5,000, not ¥50
+      price: formatMoney(price.unit_amount, price.currency, locale) ?? "",
     });
   }
   return out.sort((a, b) => a.amount - b.amount);

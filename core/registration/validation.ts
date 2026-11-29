@@ -1,3 +1,4 @@
+import { INSTITUTION_MESSAGE, institutionOk } from "../names";
 import type { Details, FieldValue, FormField, PersonValue } from "./types";
 import { REGISTRATION_ROLES } from "./types";
 
@@ -19,7 +20,7 @@ export function validateDetails(d: Details): Errors {
   if (!d.email.trim()) e.email = "Enter your email.";
   else if (!isEmail(d.email)) e.email = "Enter a valid email address.";
   if (!d.institution.trim()) e.institution = "Enter your institution.";
-  else if (d.institution.trim().length < 3) e.institution = "Institution needs at least 3 characters.";
+  else if (!institutionOk(d.institution)) e.institution = `${INSTITUTION_MESSAGE}.`;
   if (!d.role || !REGISTRATION_ROLES.includes(d.role)) e.role = "Choose your role.";
   return e;
 }
