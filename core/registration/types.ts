@@ -5,6 +5,8 @@
  * (the subset a public form uses).
  */
 
+import type { PublicForm } from "../forms/types";
+
 export type RegistrationRole = "student" | "postdoctorial" | "professional";
 export const REGISTRATION_ROLES: RegistrationRole[] = ["student", "postdoctorial", "professional"];
 
@@ -40,14 +42,8 @@ export type FormField = (
   Repeat &
   Limits;
 
-/** `GET /api/form?id&org_id` for a public form. Never includes member data. */
-export type RegistrationFormSchema = {
-  id: string;
-  org_id: string;
-  type: "abstract" | "session" | "general" | "registration";
-  meta: { title: string; description?: string; public?: boolean };
-  schema: FormField[] | null;
-};
+/** Kept under its old name for registration code; see `core/forms/types`. */
+export type RegistrationFormSchema = PublicForm;
 
 /** A product on the org's Stripe account, as `GET /api/stripe/registration-product` returns it. */
 export type SuiteProduct = {

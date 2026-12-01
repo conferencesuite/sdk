@@ -1,6 +1,9 @@
 import { SuiteError, toSuiteError } from "../errors";
 import type { SuiteConfig } from "../types";
-import type { CheckoutStatus, Details, RegistrationFormSchema, RegistrationProducts } from "./types";
+import type { CheckoutStatus, Details, RegistrationProducts } from "./types";
+
+// The two generic form calls live in core/forms; registration keeps its old names
+export { getPublicForm as getRegistrationForm, submitForm as submitRegistration } from "../forms/api";
 
 type Fetch = typeof fetch;
 type Deps = { fetch?: Fetch; token?: string | null };
@@ -23,16 +26,6 @@ async function call(url: string, init: RequestInit, deps: Deps): Promise<Respons
 export async function getRegistrationProducts(config: SuiteConfig, deps: Deps = {}): Promise<RegistrationProducts> {
   const res = await call(`${config.suiteUrl}/api/stripe/registration-product?org_id=${config.orgId}`, {}, deps);
   return (await res.json()) as RegistrationProducts;
-}
-
-/** `GET /api/form?id&org_id`: the public form's fields (no member data). */
-export async function getRegistrationForm(
-  config: SuiteConfig,
-  formId: string,
-  deps: Deps = {},
-): Promise<RegistrationFormSchema> {
-  const res = await call(`${config.suiteUrl}/api/form?id=${formId}&org_id=${config.orgId}`, {}, deps);
-  return (await res.json()) as RegistrationFormSchema;
 }
 
 /**
@@ -68,45 +61,6 @@ export async function createFormCheckout(
     deps,
   );
   return (await res.json()) as { clientSecret: string };
-}
-
-/** `PATCH /api/form`: submit the filled form. Guests send `user_json`; a signed-in member sends only a Bearer token. */
-export async function submitRegistration(
-  config: SuiteConfig,
-  input: {
-    formId: string;
-    data: { id: string; title: string; value: unknown }[];
-    /** Omit when signed in */
-    guest?: Details;
-  },
-  deps: Deps = {},
-): Promise<{ id?: string; updated_at?: string }> {
-  const { guest } = input;
-  const res = await call(
-    `${config.suiteUrl}/api/form`,
-    {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: input.formId,
-        data: input.data,
-        org_id: config.orgId,
-        ...(guest && !deps.token
-          ? {
-              user_json: {
-                fname: guest.fname,
-                lname: guest.lname,
-                email: guest.email,
-                institution: guest.institution,
-                role: guest.role,
-              },
-            }
-          : {}),
-      }),
-    },
-    deps,
-  );
-  return (await res.json()) as { id?: string; updated_at?: string };
 }
 
 /** `GET /api/stripe/registration-checkout?session_id`: the status of a checkout, for the return page. */

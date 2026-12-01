@@ -1,0 +1,72 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getPublicForm, submitForm } from "../core/forms/api";
+import type { PublicForm } from "../core/forms/types";
+import { registrationMessage } from "../core/registration/errors";
+import { getProfile } from "../core/registration/member";
+import type { Details } from "../core/registration/types";
+import type { SuiteConfig } from "../core/types";
+import { useAuth } from "./AuthProvider";
+import { useStableConfig } from "./useStableConfig";
+
+export type FormLoad = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; form: PublicForm };
+
+/**
+ * A public suite form rendered natively (proposals, awards, volunteers...): its
+ * fields, the signed-in person's profile for prefill, and a submit that sends the
+ * Bearer token when signed in (so the entry belongs to their account) or the
+ * guest's details when not. The suite decides whether it is accepted.
+ */
+export function useSuiteForm(rawConfig: SuiteConfig, formId: string) {
+  const config = useStableConfig(rawConfig);
+  const auth = useAuth();
+  const { user, ready } = auth;
+  const supabaseRef = useRef(auth.supabase);
+  const tokenRef = useRef(auth.accessToken);
+  useEffect(() => {
+    supabaseRef.current = auth.supabase;
+    tokenRef.current = auth.accessToken;
+  });
+  const [load, setLoad] = useState<FormLoad>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [member, setMember] = useState<{ userId: string; profile: Partial<Details> | null } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      setLoad({ status: "loading" });
+      try {
+        const form = await getPublicForm(config, formId);
+        if (alive) setLoad({ status: "ready", form });
+      } catch (e) {
+        if (alive) setLoad({ status: "error", message: registrationMessage(e) });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [config, formId, attempt]);
+
+  const userId = user?.id;
+  const userEmail = user?.email ?? "";
+  useEffect(() => {
+    if (!ready || !userId) return;
+    let alive = true;
+    getProfile(supabaseRef.current(), config.orgId, userId, userEmail).then((profile) => alive && setMember({ userId, profile }));
+    return () => {
+      alive = false;
+    };
+  }, [ready, userId, userEmail, config.orgId]);
+
+  const submit = useCallback(
+    async (data: { id: string; title: string; value: unknown }[], guest?: Details) => {
+      const token = await tokenRef.current();
+      return submitForm(config, { formId, data, guest }, { token });
+    },
+    [config, formId],
+  );
+
+  const mine = userId && member?.userId === userId ? member : null;
+  return { load, retry: () => setAttempt((n) => n + 1), auth: { user, ready }, profile: mine?.profile ?? null, submit };
+}
