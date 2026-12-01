@@ -3,7 +3,7 @@
 import { RadioGroup } from "@ark-ui/react/radio-group";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { checkEmail } from "../core/auth/api";
-import { registrationMessage } from "../core/registration/errors";
+import { isAccountExists, registrationMessage } from "../core/registration/errors";
 import { formatDay, roleLabel } from "../core/registration/options";
 import type { Details, FieldValue, FormField, PriceOption, RegistrationRole } from "../core/registration/types";
 import { REGISTRATION_ROLES } from "../core/registration/types";
@@ -168,15 +168,24 @@ function Flow({
 
   const setDetail = (k: keyof Details) => (v: string) => setEdits((e) => ({ ...e, [k]: v }));
 
-  async function lookupEmail() {
-    if (signedIn || !isEmail(details.email)) return setEmailHint(null);
+  /** Does this email have an account? Then the suite refuses a guest registration: sign in first. */
+  async function lookupEmail(): Promise<EmailHint> {
+    if (signedIn || !isEmail(details.email)) {
+      setEmailHint(null);
+      return null;
+    }
     const res = await checkEmail(config, details.email.trim());
-    setEmailHint(res.kind === "registered" || res.kind === "other_org" ? "account" : null);
+    const hint: EmailHint = res.kind === "registered" || res.kind === "other_org" ? "account" : null;
+    setEmailHint(hint);
+    return hint;
   }
 
-  function next(e: React.FormEvent) {
+  async function next(e: React.FormEvent) {
     e.preventDefault();
+    // Not only on blur: pressing Enter in the email field never blurs it
+    const hint = signedIn ? null : await lookupEmail();
     const found = { details: validateDetails(details), values: validateValues(askable, values) };
+    if (hint === "account") found.details.email = "That email already has an account. Sign in to continue.";
     setErrors(found);
     const messages = [...Object.values(found.details), ...Object.values(found.values)];
     if (messages.length > 0) {
@@ -203,6 +212,12 @@ function Flow({
       });
       setClientSecret(secret);
     } catch (e) {
+      // The email got an account since the details step: sign in, and the form stays filled in
+      if (isAccountExists(e)) {
+        setEmailHint("account");
+        setStep("details");
+        auth.open("signin");
+      }
       setFailure(registrationMessage(e));
     } finally {
       setBusy(false);
@@ -326,11 +341,10 @@ function Flow({
         {emailHint === "account" && !signedIn && (
           <div role="status" className={ui.statusInfo}>
             <div>
-              <p>That email already has an account.</p>
-              <button type="button" className="link link-primary" onClick={() => auth.open("signin")}>
-                Sign in to register faster
+              <p>That email already has an account. Sign in to register; your details here stay filled in.</p>
+              <button type="button" className="btn btn-sm btn-primary mt-2" onClick={() => auth.open("signin")}>
+                Sign in
               </button>
-              <span> or keep going as a guest.</span>
             </div>
           </div>
         )}

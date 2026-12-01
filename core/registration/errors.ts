@@ -7,6 +7,8 @@ export type RegistrationCode =
   | "member_limit"
   | "registration_closed"
   | "already_registered"
+  | "account_exists"
+  | "payment_pending"
   | "plan_inactive";
 
 const MESSAGES: Record<RegistrationCode, string> = {
@@ -15,6 +17,8 @@ const MESSAGES: Record<RegistrationCode, string> = {
   registration_limit: "Registration is full. Please contact the organizers.",
   member_limit: "This conference isn't accepting new registrations right now. Please contact the organizers.",
   already_registered: "You are already registered for this conference.",
+  account_exists: "That email already has an account. Sign in to continue; your details are kept.",
+  payment_pending: "Your bank transfer hasn't arrived yet. Finish it, or contact the organizers, before paying again.",
   plan_inactive: "Registration is not available right now.",
 };
 
@@ -30,3 +34,6 @@ export function registrationMessage(error: unknown): string {
   }
   return "Something went wrong. Try again.";
 }
+
+/** The suite's 409 `account_exists`: a guest used an email that has an account. */
+export const isAccountExists = (error: unknown): boolean => error instanceof SuiteError && error.code === "account_exists";
