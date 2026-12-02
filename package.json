@@ -13,7 +13,8 @@
     "licenses": "node scripts/check-licenses.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "yarn build && changeset publish"
+    "release": "yarn build && changeset publish",
+    "treeshake": "node scripts/check-treeshake.mjs"
   },
   "devDependencies": {
     "@ark-ui/react": "^5.40.0",
@@ -24,6 +25,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.27.7",
     "lucide-react": "^1.70.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
