@@ -1,19 +1,33 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { checkEmail } from "@conferencesuite/core/auth/api";
 import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
 import { roleLabel } from "@conferencesuite/core/registration/options";
 import type { Details, FieldValue, FormField } from "@conferencesuite/core/registration/types";
 import { REGISTRATION_ROLES } from "@conferencesuite/core/registration/types";
-import { buildSubmissionData, type Errors, isAskable, isEmail, validateDetails, validateValues } from "@conferencesuite/core/registration/validation";
+import {
+  buildSubmissionData,
+  type Errors,
+  isAskable,
+  isEmail,
+  validateDetails,
+  validateValues,
+} from "@conferencesuite/core/registration/validation";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { useSuiteForm } from "@conferencesuite/react/useProposalForm";
 import { ui } from "./classes";
 import { FieldInput } from "./fields";
 
-const EMPTY: Details = { fname: "", lname: "", email: "", institution: "", role: "" };
+const EMPTY: Details = {
+  fname: "",
+  lname: "",
+  email: "",
+  institution: "",
+  role: "",
+};
 
 /**
  * A public suite form rendered in place, for people with or without an account:
@@ -21,7 +35,15 @@ const EMPTY: Details = { fname: "", lname: "", email: "", institution: "", role:
  * as a guest, an email that has an account is asked to sign in first. File fields
  * aren't rendered here yet: a form that has one falls back to `fallbackUrl`.
  */
-export function ProposalForm({ config, formId, fallbackUrl }: { config: SuiteConfig; formId: string; fallbackUrl: string }) {
+export function ProposalForm({
+  config,
+  formId,
+  fallbackUrl,
+}: {
+  config: SuiteConfig;
+  formId: string;
+  fallbackUrl: string;
+}) {
   const form = useSuiteForm(config, formId);
   const { load } = form;
   if (load.status === "loading") {
@@ -77,7 +99,10 @@ function Filled({
   const askable = useMemo(() => fields.filter(isAskable), [fields]);
   const [edits, setEdits] = useState<Partial<Details>>({});
   const [values, setValues] = useState<Record<string, FieldValue>>({});
-  const [errors, setErrors] = useState<{ details: Errors; values: Errors }>({ details: {}, values: {} });
+  const [errors, setErrors] = useState<{ details: Errors; values: Errors }>({
+    details: {},
+    values: {},
+  });
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [hasAccount, setHasAccount] = useState(false);
@@ -120,7 +145,11 @@ function Filled({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const account = await lookupEmail();
-    const found = { details: validateDetails(details), values: validateValues(askable, values) };
+    // Signed in, the suite knows who this is from the token: no details to check or send
+    const found = {
+      details: signedIn ? {} : validateDetails(details),
+      values: validateValues(askable, values),
+    };
     if (account) found.details.email = "That email already has an account. Sign in to continue.";
     setErrors(found);
     if ([...Object.values(found.details), ...Object.values(found.values)].length > 0) {
@@ -130,7 +159,7 @@ function Filled({
     setBusy(true);
     setFailure(null);
     try {
-      await form.submit(buildSubmissionData(fields, values), details);
+      await form.submit(buildSubmissionData(fields, values), signedIn ? undefined : details);
       setValues({});
       setErrors({ details: {}, values: {} });
       setDone((n) => n + 1);
@@ -152,7 +181,11 @@ function Filled({
           <h2 id={`${uid}-done`} ref={doneRef} tabIndex={-1} className="text-2xl outline-none">
             We received your submission
           </h2>
-          <p>{signedIn ? "It is saved to your account, and we emailed you a confirmation." : "Thank you. Check your email for a confirmation."}</p>
+          <p>
+            {signedIn
+              ? "It is saved to your account, and we emailed you a confirmation."
+              : "Thank you. Check your email for a confirmation."}
+          </p>
           {allowMultiple && (
             <div>
               <button type="button" className="btn btn-primary" onClick={() => setDone(0)}>
@@ -167,7 +200,11 @@ function Filled({
 
   const problems = [...Object.entries(errors.details), ...Object.entries(errors.values)];
   const detailErr = (k: keyof Details) => errors.details[k];
-  const text = (k: "fname" | "lname" | "email" | "institution", label: string, opts: { type?: string; auto: string; readOnly?: boolean }) => (
+  const text = (
+    k: "fname" | "lname" | "email" | "institution",
+    label: string,
+    opts: { type?: string; auto: string; readOnly?: boolean },
+  ) => (
     <div className={ui.field}>
       <label htmlFor={`${uid}-${k}`} className={ui.label}>
         {label} <span aria-hidden="true">*</span>
@@ -199,7 +236,7 @@ function Filled({
     <form onSubmit={onSubmit} noValidate className={ui.section} aria-labelledby={`${uid}-h`}>
       <div className="card-body gap-5">
         <h2 id={`${uid}-h`} className="text-2xl">
-          Your details
+          {signedIn ? "Submitting as" : "Your details"}
         </h2>
         {problems.length > 0 && (
           <div ref={summaryRef} tabIndex={-1} role="alert" className={ui.statusError}>
@@ -213,51 +250,66 @@ function Filled({
             </div>
           </div>
         )}
-        {signedIn && <p className="text-sm text-base-content/80">Signed in as {form.auth.user?.email}. This is saved to your account.</p>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          {text("fname", "First name", { auto: "given-name" })}
-          {text("lname", "Last name", { auto: "family-name" })}
-        </div>
-        {text("email", "Email", { type: "email", auto: "email", readOnly: signedIn && !!details.email })}
-        {hasAccount && !signedIn && (
-          <div role="status" className={ui.statusInfo}>
-            <div>
-              <p>That email already has an account. Sign in to submit; what you typed here stays.</p>
-              <button type="button" className="btn btn-sm btn-primary mt-2" onClick={() => auth.open("signin")}>
-                Sign in
-              </button>
+        {signedIn ? (
+          <SignedInCard email={form.auth.user?.email ?? ""} profile={form.profile} />
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {text("fname", "First name", { auto: "given-name" })}
+              {text("lname", "Last name", { auto: "family-name" })}
             </div>
-          </div>
+            {text("email", "Email", {
+              type: "email",
+              auto: "email",
+              readOnly: signedIn && !!details.email,
+            })}
+            {hasAccount && !signedIn && (
+              <div role="status" className={ui.statusInfo}>
+                <div>
+                  <p>That email already has an account. Sign in to submit; what you typed here stays.</p>
+                  <button type="button" className="btn btn-sm btn-primary mt-2" onClick={() => auth.open("signin")}>
+                    Sign in
+                  </button>
+                </div>
+              </div>
+            )}
+            {text("institution", "Institution", { auto: "organization" })}
+            <div className={ui.field}>
+              <label htmlFor={`${uid}-role`} className={ui.label}>
+                Role <span aria-hidden="true">*</span>
+              </label>
+              <select
+                id={`${uid}-role`}
+                className={`${ui.select} ${detailErr("role") ? ui.inputInvalid : ""}`}
+                value={details.role}
+                aria-required="true"
+                aria-invalid={!!detailErr("role")}
+                aria-describedby={detailErr("role") ? `${uid}-role-error` : undefined}
+                onChange={(e) => setDetail("role")(e.target.value)}
+              >
+                <option value="">Choose your role</option>
+                {REGISTRATION_ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {roleLabel(r)}
+                  </option>
+                ))}
+              </select>
+              {detailErr("role") && (
+                <p id={`${uid}-role-error`} className={ui.fieldError}>
+                  {detailErr("role")}
+                </p>
+              )}
+            </div>
+          </>
         )}
-        {text("institution", "Institution", { auto: "organization" })}
-        <div className={ui.field}>
-          <label htmlFor={`${uid}-role`} className={ui.label}>
-            Role <span aria-hidden="true">*</span>
-          </label>
-          <select
-            id={`${uid}-role`}
-            className={`${ui.select} ${detailErr("role") ? ui.inputInvalid : ""}`}
-            value={details.role}
-            aria-required="true"
-            aria-invalid={!!detailErr("role")}
-            aria-describedby={detailErr("role") ? `${uid}-role-error` : undefined}
-            onChange={(e) => setDetail("role")(e.target.value)}
-          >
-            <option value="">Choose your role</option>
-            {REGISTRATION_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {roleLabel(r)}
-              </option>
-            ))}
-          </select>
-          {detailErr("role") && (
-            <p id={`${uid}-role-error`} className={ui.fieldError}>
-              {detailErr("role")}
-            </p>
-          )}
-        </div>
         {askable.map((f) => (
-          <FieldInput key={f.id} field={f} value={values[f.id]} error={errors.values[f.id]} onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))} />
+          <FieldInput
+            key={f.id}
+            field={f}
+            value={values[f.id]}
+            error={errors.values[f.id]}
+            onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))}
+          />
         ))}
         {failure && (
           <p role="alert" className={ui.statusError}>
@@ -272,5 +324,33 @@ function Filled({
         </div>
       </div>
     </form>
+  );
+}
+
+/**
+ * Who a signed-in person is submitting as: read only and compact, because the suite takes the
+ * identity from their session, not from anything typed here. Edit your profile on the suite.
+ */
+function SignedInCard({ email, profile }: { email: string; profile: Partial<Details> | null }) {
+  const name = [profile?.fname, profile?.lname].filter(Boolean).join(" ");
+  const initials = (name ? name.split(" ").map((w) => w[0]) : [email[0] ?? "?"]).join("").slice(0, 2).toUpperCase();
+  const where = [profile?.institution, profile?.role ? roleLabel(profile.role) : ""].filter(Boolean).join(" · ");
+  return (
+    <div className={ui.personCard} data-testid="signed-in-card">
+      <span className={ui.personAvatar} aria-hidden="true">
+        {initials}
+      </span>
+      <div className="min-w-0">
+        {name && <p className="font-semibold">{name}</p>}
+        {where && <p className="text-sm text-base-content/80">{where}</p>}
+        <p className="flex items-center gap-1.5 text-sm">
+          <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{email}</span>
+        </p>
+        <p className="mt-1 text-xs text-base-content/70">
+          This is saved to your account. We emailed a confirmation when it arrives.
+        </p>
+      </div>
+    </div>
   );
 }
