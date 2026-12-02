@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@conferencesuite/core/*": ["packages/core/src/*"],
+      "@conferencesuite/react/*": ["packages/react/src/*"],
+      "@conferencesuite/ui/*": ["packages/ui/src/*"]
+    }
+  }
+}

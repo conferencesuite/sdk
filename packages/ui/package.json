@@ -1,0 +1,47 @@
+{
+  "name": "@conferencesuite/ui",
+  "version": "0.0.0",
+  "description": "Accessible Conference Suite components (Tailwind + Ark UI), themed with --cs-* variables.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/conferencesuite/sdk.git"
+  },
+  "bugs": "https://github.com/conferencesuite/sdk/issues",
+  "homepage": "https://github.com/conferencesuite/sdk#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "prepack": "cp ../../LICENSE ../../NOTICE .",
+    "postpack": "rm -f LICENSE NOTICE"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@conferencesuite/core": "workspace:^",
+    "@conferencesuite/react": "workspace:^"
+  },
+  "peerDependencies": {
+    "@ark-ui/react": "^5",
+    "@stripe/stripe-js": "^5",
+    "lucide-react": ">=0.400",
+    "react": "^19",
+    "react-dom": "^19"
+  }
+}
