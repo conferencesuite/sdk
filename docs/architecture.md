@@ -1,13 +1,22 @@
-# src/suite/: the Conference Suite SDK (pre-extraction)
+# Architecture
 
-Built here first, then moved into a package (see `../../CLAUDE.md` and
-`conf_suite/suite/docs/sdk-roadmap.md`). Keep it extractable:
+The SDK is three packages with a one-way dependency: `core` <- `react` <- `ui`.
 
-- `config.ts` is the only file that reads `process.env`.
-- `core/`: plain TypeScript, no React. Auth, registration, schedule, cookie-domain, API client.
-- `react/`: hooks over `core/`.
-- `ui/`: Tailwind + Ark UI components over the hooks. Theme via `--cs-*` CSS variables.
-- Nothing in here imports from the rest of the app. Dependencies point one way: `core` <- `react` <- `ui`.
+- `@conferencesuite/core` (`packages/core`): plain TypeScript, no React. API client, auth state machine,
+  registration, forms and schedule logic, cookie-domain, schemas. Only `fetch` and an injected storage are assumed.
+- `@conferencesuite/react` (`packages/react`): hooks over `core`.
+- `@conferencesuite/ui` (`packages/ui`): Tailwind + Ark UI components over the hooks. Themed with `--cs-*` CSS variables.
+- **Config is the site's.** Nothing in the SDK reads `process.env`: the site builds a `SuiteConfig` (see
+  `examples/next/suite.config.ts`) and passes it in.
+- **No business rules.** Limits, pricing, paid state and guards are decided by the Conference Suite's database; the SDK
+  calls the API and renders the answer.
+- Sessions use `@supabase/ssr`'s framework-neutral `createBrowserClient` with explicit cookie handlers, pinned to one
+  version so every site writes and reads the same cookie format.
+- Errors normalize to `{ message, code? }` at the client boundary.
+- Accessibility is a gate: a component ships only with axe and keyboard tests passing.
+
+Deep imports are the public surface for now (`@conferencesuite/core/registration/types`); a curated index per package
+comes before 1.0.
 
 ## What is here
 
