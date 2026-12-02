@@ -1,0 +1,41 @@
+{
+  "name": "@conferencesuite/core",
+  "version": "0.0.0",
+  "description": "Plain TypeScript client for the Conference Suite API: auth, registration, forms and schedule logic.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/conferencesuite/sdk.git"
+  },
+  "bugs": "https://github.com/conferencesuite/sdk/issues",
+  "homepage": "https://github.com/conferencesuite/sdk#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "prepack": "cp ../../LICENSE ../../NOTICE .",
+    "postpack": "rm -f LICENSE NOTICE"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.7.0",
+    "@supabase/supabase-js": "2.78.0",
+    "zod": "^4.6.7"
+  }
+}
