@@ -3,7 +3,7 @@
 import { Menu } from "@ark-ui/react/menu";
 import { Portal } from "@ark-ui/react/portal";
 import { ChevronDown, CircleUser } from "lucide-react";
-import { useAuth } from "../react/AuthProvider";
+import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { ui } from "./classes";
 
 export type AccountLink = { label: string; href: string };

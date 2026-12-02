@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { checkEmail } from "../core/auth/api";
-import { isAccountExists, registrationMessage } from "../core/registration/errors";
-import { roleLabel } from "../core/registration/options";
-import type { Details, FieldValue, FormField } from "../core/registration/types";
-import { REGISTRATION_ROLES } from "../core/registration/types";
-import { buildSubmissionData, type Errors, isAskable, isEmail, validateDetails, validateValues } from "../core/registration/validation";
-import type { SuiteConfig } from "../core/types";
-import { useAuth } from "../react/AuthProvider";
-import { useSuiteForm } from "../react/useProposalForm";
+import { checkEmail } from "@conferencesuite/core/auth/api";
+import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
+import { roleLabel } from "@conferencesuite/core/registration/options";
+import type { Details, FieldValue, FormField } from "@conferencesuite/core/registration/types";
+import { REGISTRATION_ROLES } from "@conferencesuite/core/registration/types";
+import { buildSubmissionData, type Errors, isAskable, isEmail, validateDetails, validateValues } from "@conferencesuite/core/registration/validation";
+import type { SuiteConfig } from "@conferencesuite/core/types";
+import { useAuth } from "@conferencesuite/react/AuthProvider";
+import { useSuiteForm } from "@conferencesuite/react/useProposalForm";
 import { ui } from "./classes";
 import { FieldInput } from "./fields";
 

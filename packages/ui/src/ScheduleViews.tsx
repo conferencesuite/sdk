@@ -2,10 +2,10 @@
 
 import { Bookmark, BookmarkCheck, TriangleAlert } from "lucide-react";
 import { useRef, useState } from "react";
-import { agendaConflicts, groupByStart, type Lookup, neighbour, sortSessions } from "../core/schedule/logic";
-import { formatTime, minutesBetween, zonedParts } from "../core/schedule/time";
-import { safeColor } from "../core/schedule/theme";
-import type { ScheduleRoom, ScheduleSession } from "../core/schedule/types";
+import { agendaConflicts, groupByStart, type Lookup, neighbour, sortSessions } from "@conferencesuite/core/schedule/logic";
+import { formatTime, minutesBetween, zonedParts } from "@conferencesuite/core/schedule/time";
+import { safeColor } from "@conferencesuite/core/schedule/theme";
+import type { ScheduleRoom, ScheduleSession } from "@conferencesuite/core/schedule/types";
 import { sch } from "./scheduleClasses";
 
 const KIND_LABEL: Record<string, string> = { talk: "Talk", keynote: "Keynote", workshop: "Workshop", panel: "Panel", poster: "Poster", break: "Break", social: "Social", other: "Other" };

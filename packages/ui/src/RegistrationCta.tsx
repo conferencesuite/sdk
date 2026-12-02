@@ -1,18 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { formatDay } from "../core/registration/options";
-import type { SuiteConfig } from "../core/types";
-import { useRegistrationState } from "../react/useRegistration";
+import { formatDay } from "@conferencesuite/core/registration/options";
+import type { SuiteConfig } from "@conferencesuite/core/types";
+import { useRegistrationState } from "@conferencesuite/react/useRegistration";
 
 /** The registration button: its wording and link come from the suite's window, never a hardcoded date. */
 export function RegistrationCta({ config, className = "btn btn-lg" }: { config: SuiteConfig; className?: string }) {
   const state = useRegistrationState(config);
   if (state?.kind === "open") {
     return (
-      <Link href="/register" className={`${className} btn-secondary`}>
+      <a href="/register" className={`${className} btn-secondary`}>
         Register now
-      </Link>
+      </a>
     );
   }
   const label =

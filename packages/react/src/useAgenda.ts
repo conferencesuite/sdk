@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createAgendaStore, mergeAgenda, pruneAgenda } from "../core/schedule/agenda";
-import { getMyAgenda, putMyAgenda } from "../core/schedule/api";
-import type { Schedule } from "../core/schedule/types";
-import type { SuiteConfig } from "../core/types";
+import { createAgendaStore, mergeAgenda, pruneAgenda } from "@conferencesuite/core/schedule/agenda";
+import { getMyAgenda, putMyAgenda } from "@conferencesuite/core/schedule/api";
+import type { Schedule } from "@conferencesuite/core/schedule/types";
+import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "./AuthProvider";
 import { useStableConfig } from "./useStableConfig";
 

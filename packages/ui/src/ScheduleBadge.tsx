@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getSchedule } from "../core/schedule/api";
-import type { SuiteConfig } from "../core/types";
-import { useStableConfig } from "../react/useStableConfig";
+import { getSchedule } from "@conferencesuite/core/schedule/api";
+import type { SuiteConfig } from "@conferencesuite/core/types";
+import { useStableConfig } from "@conferencesuite/react/useStableConfig";
 
 /** A short badge for the schedule card: "Published" once the suite has published sessions, else "Coming soon". */
 export function ScheduleBadge({ config: raw }: { config: SuiteConfig }) {

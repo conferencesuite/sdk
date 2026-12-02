@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { registrationMessage } from "../core/registration/errors";
-import type { CheckoutStatus } from "../core/registration/types";
-import { buildSubmissionData } from "../core/registration/validation";
-import type { SuiteConfig } from "../core/types";
-import { useRegistrationActions } from "../react/useRegistration";
-import { useAuth } from "../react/AuthProvider";
-import { useStableConfig } from "../react/useStableConfig";
-import { getRegistrationForm } from "../core/registration/api";
+import { registrationMessage } from "@conferencesuite/core/registration/errors";
+import type { CheckoutStatus } from "@conferencesuite/core/registration/types";
+import { buildSubmissionData } from "@conferencesuite/core/registration/validation";
+import type { SuiteConfig } from "@conferencesuite/core/types";
+import { useRegistrationActions } from "@conferencesuite/react/useRegistration";
+import { useAuth } from "@conferencesuite/react/AuthProvider";
+import { useStableConfig } from "@conferencesuite/react/useStableConfig";
+import { getRegistrationForm } from "@conferencesuite/core/registration/api";
 import { ui } from "./classes";
 
 type View =
@@ -106,18 +105,18 @@ export function PaymentStatus({ config: rawConfig, sessionId }: { config: SuiteC
           <>
             {heading("No payment to show")}
             <p>This page opens after checkout. If you meant to register, start here.</p>
-            <Link href="/register" className="btn btn-primary self-start">
+            <a href="/register" className="btn btn-primary self-start">
               Go to registration
-            </Link>
+            </a>
           </>
         )}
         {view.kind === "unpaid" && (
           <>
             {heading(view.status.status === "expired" ? "Your checkout expired" : "Your payment isn't complete")}
             <p>You haven&apos;t been charged. You can start again; your details are saved on this device.</p>
-            <Link href="/register" className="btn btn-primary self-start">
+            <a href="/register" className="btn btn-primary self-start">
               Back to registration
-            </Link>
+            </a>
           </>
         )}
         {view.kind === "done" && (
@@ -127,9 +126,9 @@ export function PaymentStatus({ config: rawConfig, sessionId }: { config: SuiteC
               Thank you. Your payment went through{view.email ? <> and Stripe will email a receipt to {view.email}</> : null}.
               {!view.saved && " Your registration is recorded with your payment."}
             </p>
-            <Link href="/" className="btn self-start">
+            <a href="/" className="btn self-start">
               Back to home
-            </Link>
+            </a>
           </>
         )}
         {view.kind === "save_failed" && (

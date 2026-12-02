@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useAuth } from "../react/AuthProvider";
+import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { ui } from "./classes";
 
 /** Announces the result of an auth action after the dialog closes, then goes away. */
