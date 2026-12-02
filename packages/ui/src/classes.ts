@@ -31,6 +31,9 @@ export const ui = {
   textarea: "textarea textarea-bordered w-full min-h-28",
   secondary: "btn btn-ghost",
   section: "card card-border bg-base-100/80 backdrop-blur-md",
+  // A read-only "who" card (signed-in person), compact
+  personCard: "flex items-start gap-3 rounded-box border border-base-300 bg-base-200/60 p-3",
+  personAvatar: "grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-base-content",
   fieldset: "flex flex-col gap-3 rounded-box border border-base-300 p-4",
   legend: "px-1 text-sm font-medium",
   // Ark RadioGroup: a bordered card per price; the hidden input is the native control
