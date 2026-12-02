@@ -1,0 +1,28 @@
+# Architecture
+
+The SDK is three packages with a one-way dependency: `core` <- `react` <- `ui`.
+
+- `@conferencesuite/core` (`packages/core`): plain TypeScript, no React. API client, auth state machine,
+  registration, forms and schedule logic, cookie-domain, schemas. Only `fetch` and an injected storage are assumed.
+- `@conferencesuite/react` (`packages/react`): hooks over `core`.
+- `@conferencesuite/ui` (`packages/ui`): Tailwind + Ark UI components over the hooks. Themed with `--cs-*` CSS variables.
+- **Config is the site's.** Nothing in the SDK reads `process.env`: the site builds a `SuiteConfig` (see
+  `examples/next/suite.config.ts`) and passes it in.
+- **No business rules.** Limits, pricing, paid state and guards are decided by the Conference Suite's database; the SDK
+  calls the API and renders the answer.
+- Sessions use `@supabase/ssr`'s framework-neutral `createBrowserClient` with explicit cookie handlers, pinned to one
+  version so every site writes and reads the same cookie format.
+- Errors normalize to `{ message, code? }` at the client boundary.
+- Accessibility is a gate: a component ships only with axe and keyboard tests passing.
+
+Deep imports are the public surface for now (`@conferencesuite/core/registration/types`); a curated index per package
+comes before 1.0.
+
+## What is here
+
+- `core/auth`, `core/cookie-domain`: sign-in and the shared session cookie (M1).
+- `core/forms`: generic public-form calls (`getPublicForm`, `submitForm`), shared by registration and proposals.
+- `core/registration`: registration form, prices, draft, member prefill, typed guard errors (M2).
+- `core/schedule`: public schedule fetch (ETag), filters and search, agenda conflicts, local-first agenda with 3-way merge, time zones, theme variables (M3c).
+- `react/`: `AuthProvider`, `useRegistration`, `useSchedule`, `useAgenda`, `useStableConfig`, `useMediaQuery`.
+- `ui/`: `SuiteAuth`/`AuthDialog`, `RegistrationForm`/`PaymentStatus`/`CheckoutMount`, `ProposalForm` (any public form without file fields; Bearer when signed in), `SchedulePage` (grid, agenda, dialog, print), small badges and CTAs that read the suite's state.

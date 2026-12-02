@@ -1,0 +1,27 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.1.0
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn typecheck
+      - run: yarn test
+      - run: yarn build
+      - name: Tree shaking (one import must not pull unrelated code)
+        run: yarn treeshake
+      - name: Licenses of what we ship
+        run: yarn licenses
+      # Still to add (issue: "Accessibility and contract CI"): axe on Chrome, Firefox and WebKit, and the contract test.
