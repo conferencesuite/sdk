@@ -23,9 +23,9 @@ box is checked.
 - [ ] npm organization, scope and trusted publishing (see the npm checklist in the planning issues)
 
 ## Needs the code
-- [ ] Extraction with history, then read the history for private data (secrets, price ids, customer
-      names, private URLs)
-- [ ] Dependency license audit in CI; no copied code or fonts without a compatible license
+- [x] Extraction with history, then the history read for private data: no secrets or keys; customer names and the real org id
+      were scrubbed from all 13 commits before they were brought in. Author emails of the maintainer remain in the history.
+- [x] Dependency license audit in CI (`yarn licenses`: 19 production packages, all allowed). Still to check: copied code and fonts
 - [ ] Contract test against the suite; `openapi/` published under the same license
 - [ ] Changesets and the release workflow working end to end on a prerelease
 - [ ] Cross-browser axe in CI (Chrome, Firefox, WebKit)
