@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getPublicForm, submitForm } from "../core/forms/api";
-import type { PublicForm } from "../core/forms/types";
-import { registrationMessage } from "../core/registration/errors";
-import { getProfile } from "../core/registration/member";
-import type { Details } from "../core/registration/types";
-import type { SuiteConfig } from "../core/types";
+import { getPublicForm, submitForm } from "@conferencesuite/core/forms/api";
+import type { PublicForm } from "@conferencesuite/core/forms/types";
+import { registrationMessage } from "@conferencesuite/core/registration/errors";
+import { getProfile } from "@conferencesuite/core/registration/member";
+import type { Details } from "@conferencesuite/core/registration/types";
+import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "./AuthProvider";
 import { useStableConfig } from "./useStableConfig";
 

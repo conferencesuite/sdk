@@ -2,15 +2,15 @@
 
 import { RadioGroup } from "@ark-ui/react/radio-group";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { checkEmail } from "../core/auth/api";
-import { isAccountExists, registrationMessage } from "../core/registration/errors";
-import { formatDay, roleLabel } from "../core/registration/options";
-import type { Details, FieldValue, FormField, PriceOption, RegistrationRole } from "../core/registration/types";
-import { REGISTRATION_ROLES } from "../core/registration/types";
-import { type Errors, isAskable, isEmail, validateDetails, validateValues } from "../core/registration/validation";
-import type { SuiteConfig } from "../core/types";
-import { useAuth } from "../react/AuthProvider";
-import { type RegistrationData, useRegistration } from "../react/useRegistration";
+import { checkEmail } from "@conferencesuite/core/auth/api";
+import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
+import { formatDay, roleLabel } from "@conferencesuite/core/registration/options";
+import type { Details, FieldValue, FormField, PriceOption, RegistrationRole } from "@conferencesuite/core/registration/types";
+import { REGISTRATION_ROLES } from "@conferencesuite/core/registration/types";
+import { type Errors, isAskable, isEmail, validateDetails, validateValues } from "@conferencesuite/core/registration/validation";
+import type { SuiteConfig } from "@conferencesuite/core/types";
+import { useAuth } from "@conferencesuite/react/AuthProvider";
+import { type RegistrationData, useRegistration } from "@conferencesuite/react/useRegistration";
 import { ui } from "./classes";
 import { CheckoutMount } from "./CheckoutMount";
 import { FieldInput } from "./fields";

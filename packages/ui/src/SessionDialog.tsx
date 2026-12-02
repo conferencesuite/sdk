@@ -3,10 +3,10 @@
 import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
 import { X } from "lucide-react";
-import { agendaConflicts, type Lookup } from "../core/schedule/logic";
-import { safeColor } from "../core/schedule/theme";
-import { formatDay, formatTime, minutesBetween, zonedParts } from "../core/schedule/time";
-import type { ScheduleSession } from "../core/schedule/types";
+import { agendaConflicts, type Lookup } from "@conferencesuite/core/schedule/logic";
+import { safeColor } from "@conferencesuite/core/schedule/theme";
+import { formatDay, formatTime, minutesBetween, zonedParts } from "@conferencesuite/core/schedule/time";
+import type { ScheduleSession } from "@conferencesuite/core/schedule/types";
 import { BookmarkButton } from "./ScheduleViews";
 import { ui } from "./classes";
 import { sch } from "./scheduleClasses";

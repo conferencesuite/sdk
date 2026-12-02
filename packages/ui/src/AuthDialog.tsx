@@ -4,9 +4,9 @@ import { Dialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
 import { Eye, EyeOff, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { fieldErrors, linkProfileSchema, resetSchema, signInSchema, signUpSchema } from "../core/auth/schemas";
-import type { Mode } from "../core/auth/machine";
-import { useAuth } from "../react/AuthProvider";
+import { fieldErrors, linkProfileSchema, resetSchema, signInSchema, signUpSchema } from "@conferencesuite/core/auth/schemas";
+import type { Mode } from "@conferencesuite/core/auth/machine";
+import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { ui } from "./classes";
 
 const TITLES: Record<Mode, string> = {

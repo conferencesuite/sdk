@@ -1,7 +1,7 @@
 "use client";
 
-import type { SuiteConfig } from "../core/types";
-import { AuthProvider } from "../react/AuthProvider";
+import type { SuiteConfig } from "@conferencesuite/core/types";
+import { AuthProvider } from "@conferencesuite/react/AuthProvider";
 import { AuthDialog } from "./AuthDialog";
 import { AuthNotice } from "./AuthNotice";
 

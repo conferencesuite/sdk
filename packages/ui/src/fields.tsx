@@ -2,8 +2,8 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
-import { emptyEntry, entryBounds, isRepeatable, toEntries, toPerson } from "../core/registration/validation";
-import type { FieldValue, FormField, PersonValue } from "../core/registration/types";
+import { emptyEntry, entryBounds, isRepeatable, toEntries, toPerson } from "@conferencesuite/core/registration/validation";
+import type { FieldValue, FormField, PersonValue } from "@conferencesuite/core/registration/types";
 import { ui } from "./classes";
 
 type Common = {

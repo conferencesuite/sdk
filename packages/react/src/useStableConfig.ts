@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import type { SuiteConfig } from "../core/types";
+import type { SuiteConfig } from "@conferencesuite/core/types";
 
 /**
  * A config prop from a server component arrives as a new object whenever the server

@@ -2,12 +2,12 @@
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { createSuiteSession } from "../core/auth/session";
-import { type AuthService, createAuthService } from "../core/auth/service";
-import { type AuthState, type Mode, initialAuthState, reduce } from "../core/auth/machine";
-import { SuiteError } from "../core/errors";
+import { createSuiteSession } from "@conferencesuite/core/auth/session";
+import { type AuthService, createAuthService } from "@conferencesuite/core/auth/service";
+import { type AuthState, type Mode, initialAuthState, reduce } from "@conferencesuite/core/auth/machine";
+import { SuiteError } from "@conferencesuite/core/errors";
 import { useStableConfig } from "./useStableConfig";
-import type { SuiteConfig } from "../core/types";
+import type { SuiteConfig } from "@conferencesuite/core/types";
 
 export type AuthApi = {
   state: AuthState;

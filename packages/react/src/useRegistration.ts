@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createFormCheckout, getCheckoutStatus, getRegistrationForm, getRegistrationProducts, submitRegistration } from "../core/registration/api";
-import { createDraftStore } from "../core/registration/draft";
-import { registrationMessage } from "../core/registration/errors";
-import { getMembership, getProfile } from "../core/registration/member";
-import { type RegistrationState, priceOptions, registrationState } from "../core/registration/options";
-import type { Details, Membership, PriceOption, RegistrationFormSchema, RegistrationProducts } from "../core/registration/types";
-import type { SuiteConfig } from "../core/types";
+import { createFormCheckout, getCheckoutStatus, getRegistrationForm, getRegistrationProducts, submitRegistration } from "@conferencesuite/core/registration/api";
+import { createDraftStore } from "@conferencesuite/core/registration/draft";
+import { registrationMessage } from "@conferencesuite/core/registration/errors";
+import { getMembership, getProfile } from "@conferencesuite/core/registration/member";
+import { type RegistrationState, priceOptions, registrationState } from "@conferencesuite/core/registration/options";
+import type { Details, Membership, PriceOption, RegistrationFormSchema, RegistrationProducts } from "@conferencesuite/core/registration/types";
+import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "./AuthProvider";
 import { useStableConfig } from "./useStableConfig";
 

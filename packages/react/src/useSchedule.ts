@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getSchedule } from "../core/schedule/api";
-import type { Schedule } from "../core/schedule/types";
-import { SuiteError } from "../core/errors";
-import type { SuiteConfig } from "../core/types";
+import { getSchedule } from "@conferencesuite/core/schedule/api";
+import type { Schedule } from "@conferencesuite/core/schedule/types";
+import { SuiteError } from "@conferencesuite/core/errors";
+import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useStableConfig } from "./useStableConfig";
 
 export type ScheduleLoad =
