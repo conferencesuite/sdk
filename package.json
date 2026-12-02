@@ -1,0 +1,35 @@
+{
+  "name": "conferencesuite-sdk",
+  "private": true,
+  "license": "Apache-2.0",
+  "packageManager": "yarn@4.19.0",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "yarn workspaces foreach -A --topological run build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "licenses": "node scripts/check-licenses.mjs",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "yarn build && changeset publish"
+  },
+  "devDependencies": {
+    "@ark-ui/react": "^5.40.0",
+    "@changesets/cli": "^2.29.0",
+    "@stripe/stripe-js": "5.2.0",
+    "@supabase/ssr": "0.7.0",
+    "@supabase/supabase-js": "2.78.0",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "lucide-react": "^1.70.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0",
+    "zod": "^4.6.7"
+  }
+}
