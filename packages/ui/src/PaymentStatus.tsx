@@ -27,7 +27,19 @@ type View =
  * (they apply the member's role even if this page is never opened), so a closed tab
  * loses nothing that matters; this page only completes the form.
  */
-export function PaymentStatus({ config: rawConfig, sessionId }: { config: SuiteConfig; sessionId: string | null }) {
+export function PaymentStatus({
+  config: rawConfig,
+  sessionId,
+  registerHref = "/register",
+  homeHref = "/",
+}: {
+  config: SuiteConfig;
+  sessionId: string | null;
+  /** Where the registration form lives on this site */
+  registerHref?: string;
+  /** Where "Back to home" goes */
+  homeHref?: string;
+}) {
   const config = useStableConfig(rawConfig);
   const actions = useRegistrationActions(config);
   const auth = useAuth();
@@ -105,7 +117,7 @@ export function PaymentStatus({ config: rawConfig, sessionId }: { config: SuiteC
           <>
             {heading("No payment to show")}
             <p>This page opens after checkout. If you meant to register, start here.</p>
-            <a href="/register" className="btn btn-primary self-start">
+            <a href={registerHref} className="btn btn-primary self-start">
               Go to registration
             </a>
           </>
@@ -114,7 +126,7 @@ export function PaymentStatus({ config: rawConfig, sessionId }: { config: SuiteC
           <>
             {heading(view.status.status === "expired" ? "Your checkout expired" : "Your payment isn't complete")}
             <p>You haven&apos;t been charged. You can start again; your details are saved on this device.</p>
-            <a href="/register" className="btn btn-primary self-start">
+            <a href={registerHref} className="btn btn-primary self-start">
               Back to registration
             </a>
           </>
@@ -126,7 +138,7 @@ export function PaymentStatus({ config: rawConfig, sessionId }: { config: SuiteC
               Thank you. Your payment went through{view.email ? <> and Stripe will email a receipt to {view.email}</> : null}.
               {!view.saved && " Your registration is recorded with your payment."}
             </p>
-            <a href="/" className="btn self-start">
+            <a href={homeHref} className="btn self-start">
               Back to home
             </a>
           </>

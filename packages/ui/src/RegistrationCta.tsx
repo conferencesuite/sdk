@@ -5,11 +5,20 @@ import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useRegistrationState } from "@conferencesuite/react/useRegistration";
 
 /** The registration button: its wording and link come from the suite's window, never a hardcoded date. */
-export function RegistrationCta({ config, className = "btn btn-lg" }: { config: SuiteConfig; className?: string }) {
+export function RegistrationCta({
+  config,
+  className = "btn btn-lg",
+  registerHref = "/register",
+}: {
+  config: SuiteConfig;
+  className?: string;
+  /** Where the registration form lives on this site */
+  registerHref?: string;
+}) {
   const state = useRegistrationState(config);
   if (state?.kind === "open") {
     return (
-      <a href="/register" className={`${className} btn-secondary`}>
+      <a href={registerHref} className={`${className} btn-secondary`}>
         Register now
       </a>
     );
