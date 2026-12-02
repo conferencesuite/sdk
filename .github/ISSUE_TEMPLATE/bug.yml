@@ -1,0 +1,24 @@
+name: Bug report
+description: Something in the SDK doesn't work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please don't include personal data, secrets or real customer or event names. Use fake data (`ada@example.com`).
+        For a security problem, don't open an issue: see SECURITY.md.
+  - type: input
+    id: version
+    attributes: { label: Package and version, placeholder: "@conferencesuite/core 0.1.0" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, and what did you expect? }
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes: { label: Browser, framework and versions }

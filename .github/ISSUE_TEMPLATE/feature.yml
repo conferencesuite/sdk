@@ -1,0 +1,16 @@
+name: Feature request
+description: Something the SDK should do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rules about limits, pricing or who may do what belong in the suite's database, not the SDK. If your request is
+        about a rule, say so and we will route it. No personal data or real customer or event names, please.
+  - type: textarea
+    id: problem
+    attributes: { label: What are you trying to do? }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: What would you like the SDK to do? }
