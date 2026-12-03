@@ -12,8 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
       - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          cache: yarn
       - run: yarn install --immutable
       - run: yarn typecheck
       - run: yarn test
@@ -22,4 +24,57 @@ jobs:
         run: yarn treeshake
       - name: Licenses of what we ship
         run: yarn licenses
-      # Still to add (issue: "Accessibility and contract CI"): axe on Chrome, Firefox and WebKit, and the contract test.
+
+  # The example site (examples/next) on the built packages, against a mocked suite: axe, keyboard and
+  # flow tests in each engine. A long-lived test suite later replaces the mocks for contract and end-to-end runs.
+  browsers:
+    name: browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          cache: yarn
+      - run: yarn install --immutable
+      # Browsers are the bulky part: cache them per Playwright version and engine. System libraries are not
+      # part of the cache, so a hit still installs those (small); a miss downloads the browser too.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(yarn playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache the browser
+        id: browser-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
+      - name: Download the browser and its system libraries
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: yarn playwright install --with-deps ${{ matrix.browser }}
+      - name: System libraries for the cached browser
+        if: steps.browser-cache.outputs.cache-hit == 'true'
+        run: yarn playwright install-deps ${{ matrix.browser }}
+      # Next's build cache (compiled output) speeds up the example's build between runs
+      - name: Cache the example's build
+        uses: actions/cache@v6
+        with:
+          path: examples/next/.next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-${{ hashFiles('packages/*/src/**', 'examples/next/**/*.ts', 'examples/next/**/*.tsx') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('yarn.lock') }}-
+      - name: Build the packages and the example, then run the specs
+        run: yarn playwright test --project=${{ matrix.browser }}
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.browser }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

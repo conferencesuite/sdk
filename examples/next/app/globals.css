@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+/* Dark is the default; the navbar toggle switches to example-light. */
+@plugin "daisyui/theme" {
+  name: "example-dark";
+  default: true;
+  prefersdark: false;
+  color-scheme: dark;
+
+  --color-base-100: #0f1307;
+  --color-base-200: #1a2009;
+  --color-base-300: #2b3415;
+  --color-base-content: #f3f8ec;
+  --color-primary: #88be41;
+  --color-primary-content: #0e1307;
+  --color-secondary: #5b93cf;
+  --color-secondary-content: #0a1420;
+  --color-accent: #7367cb;
+  --color-accent-content: #ffffff;
+  --color-neutral: #1f250e;
+  --color-neutral-content: #e8f2d9;
+  --color-info: #6699cc;
+  --color-info-content: #060d13;
+  --color-success: #6dbf6d;
+  --color-success-content: #0e1307;
+  --color-warning: #e0b341;
+  --color-warning-content: #1f1600;
+  --color-error: #ff2a5f;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "example-light";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #f5f8ec;
+  --color-base-200: #ebf1da;
+  --color-base-300: #d6e4b4;
+  --color-base-content: #0e1307;
+  --color-primary: #46740f;
+  --color-primary-content: #ffffff;
+  --color-secondary: #336699;
+  --color-secondary-content: #ffffff;
+  --color-accent: #403498;
+  --color-accent-content: #ffffff;
+  --color-neutral: #384b1b;
+  --color-neutral-content: #f3f8ec;
+  --color-info: #336699;
+  --color-info-content: #ffffff;
+  --color-success: #517227;
+  --color-success-content: #ffffff;
+  --color-warning: #8a5d00;
+  --color-warning-content: #ffffff;
+  --color-error: #c4153f;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.5rem;
+  --radius-box: 1rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+
+@layer base {
+  body {
+    font-size: 1.0625rem;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .card-title {
+    font-family: var(--font-display);
+  }
+}
+
+/* Tailwind must see the class names inside the built SDK UI to generate them */
+@source "../../../packages/ui/dist";
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  [data-scope="dialog"], [data-scope="menu"], [data-scope="tabs"] * { animation: none !important; transition: none !important; }
+}

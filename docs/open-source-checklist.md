@@ -28,4 +28,4 @@ box is checked.
 - [x] Dependency license audit in CI (`yarn licenses`: 19 production packages, all allowed). Still to check: copied code and fonts
 - [ ] Contract test against the suite; `openapi/` published under the same license
 - [ ] Changesets and the release workflow working end to end on a prerelease
-- [ ] Cross-browser axe in CI (Chrome, Firefox, WebKit)
+- [ ] Cross-browser axe in CI (Chrome, Firefox, WebKit): harness built (docs/testing.md); tick when the three jobs are green on `main`
