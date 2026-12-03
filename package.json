@@ -4,21 +4,27 @@
   "license": "Apache-2.0",
   "packageManager": "yarn@4.19.0",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "examples/*"
   ],
   "scripts": {
-    "build": "yarn workspaces foreach -A --topological run build",
+    "build": "yarn workspaces foreach -A --topological --include '@conferencesuite/{core,react,ui}' run build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "licenses": "node scripts/check-licenses.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",
     "release": "yarn build && changeset publish",
-    "treeshake": "node scripts/check-treeshake.mjs"
+    "treeshake": "node scripts/check-treeshake.mjs",
+    "build:example": "yarn workspace @conferencesuite/example-next build",
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:cross": "playwright test"
   },
   "devDependencies": {
     "@ark-ui/react": "^5.40.0",
+    "@axe-core/playwright": "^4.14.0",
     "@changesets/cli": "^3.1.0",
+    "@playwright/test": "^1.65.1",
     "@stripe/stripe-js": "5.2.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",

@@ -3,9 +3,17 @@
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [],
-  "linked": [["@conferencesuite/core", "@conferencesuite/react", "@conferencesuite/ui"]],
+  "linked": [
+    [
+      "@conferencesuite/core",
+      "@conferencesuite/react",
+      "@conferencesuite/ui"
+    ]
+  ],
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": []
+  "ignore": [
+    "@conferencesuite/example-next"
+  ]
 }

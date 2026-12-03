@@ -1,0 +1,33 @@
+{
+  "name": "@conferencesuite/example-next",
+  "private": true,
+  "version": "0.0.0",
+  "description": "A minimal Next.js site on the SDK: the sample to copy, and the app the browser tests run against.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@ark-ui/react": "^5.40.0",
+    "@conferencesuite/core": "workspace:^",
+    "@conferencesuite/react": "workspace:^",
+    "@conferencesuite/ui": "workspace:^",
+    "@stripe/stripe-js": "5.2.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "daisyui": "^5.7.50",
+    "lucide-react": "^1.70.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "7.0.2"
+  }
+}
