@@ -8,7 +8,7 @@
     "examples/*"
   ],
   "scripts": {
-    "build": "yarn workspaces foreach -A --topological --include '@conferencesuite/{core,react,ui}' run build",
+    "build": "yarn workspaces foreach -A --topological --include '@conferencesuite/{core,react,ui,next}' run build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "licenses": "node scripts/check-licenses.mjs",
@@ -34,6 +34,7 @@
     "@types/react-dom": "^19",
     "esbuild": "^0.27.7",
     "lucide-react": "^1.70.0",
+    "next": "16.4.6",
     "publint": "^0.3.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
