@@ -24,6 +24,9 @@ const money = (minor: number, currency: string, locale?: string) => formatMoney(
  * Everything shown comes from the suite's catalog: sold-out and ineligible choices are marked, not hidden,
  * and the suite checks every choice again at checkout.
  */
+/** Removes the aria-labelledby Zag adds to a radio's hidden input: its wrapping <label> is the name. */
+const dropLabelledBy = (el: HTMLInputElement | null) => el?.removeAttribute("aria-labelledby");
+
 export function CatalogPicker({ catalog, selection, onChange, addonsOnly = false, onApplyCode, locale }: Props) {
   const uid = useId();
   const tierId = selectedTierId(catalog, selection);
@@ -88,7 +91,8 @@ export function CatalogPicker({ catalog, selection, onChange, addonsOnly = false
             {gone && <span className="badge badge-neutral mt-1 w-fit">Sold out</span>}
             {!gone && t.remaining !== null && t.remaining <= 10 && <span className="text-sm">{t.remaining} left</span>}
           </RadioGroup.ItemText>
-          <RadioGroup.ItemHiddenInput />
+          {/* The wrapping <label> already names the input; Zag's extra aria-labelledby crashes Firefox under axe (see above). */}
+          <RadioGroup.ItemHiddenInput ref={dropLabelledBy} />
         </RadioGroup.Item>
       );
     });
@@ -105,7 +109,11 @@ export function CatalogPicker({ catalog, selection, onChange, addonsOnly = false
           className="flex flex-col gap-2"
           aria-label="Choose your registration"
         >
-          <RadioGroup.Label className={ui.label}>Choose your registration</RadioGroup.Label>
+          {/* A plain element, not RadioGroup.Label: that part makes Zag name the group with aria-labelledby, which crashes
+              Firefox's content process when axe inspects the page (see ProposalForm); aria-label carries the same text. */}
+          <span className={ui.label} aria-hidden="true">
+            Choose your registration
+          </span>
           {catalog.tiers.flatMap(tierCard)}
         </RadioGroup.Root>
       )}

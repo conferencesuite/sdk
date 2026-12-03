@@ -172,9 +172,9 @@ function Filled({
 
   if (done) {
     return (
-      <section className={ui.section} aria-labelledby={`${uid}-done`}>
+      <section className={ui.section} aria-label="We received your submission">
         <div className="card-body gap-3">
-          <h2 id={`${uid}-done`} ref={doneRef} tabIndex={-1} className="text-2xl outline-none">
+          <h2 ref={doneRef} tabIndex={-1} className="text-2xl outline-none">
             We received your submission
           </h2>
           <p>
@@ -228,11 +228,14 @@ function Filled({
     </div>
   );
 
+  // The form is named with aria-label, the same text as its heading: Firefox's content process crashes when a
+  // form named by aria-labelledby is inspected by axe and then interacted with (reproduced in CI).
+  const heading = signedIn ? "Submitting as" : "Your details";
   return (
-    <form onSubmit={onSubmit} noValidate className={ui.section} aria-labelledby={`${uid}-h`}>
+    <form onSubmit={onSubmit} noValidate className={ui.section} aria-label={heading}>
       <div className="card-body gap-5">
         <h2 id={`${uid}-h`} className="text-2xl">
-          {signedIn ? "Submitting as" : "Your details"}
+          {heading}
         </h2>
         {problems.length > 0 && (
           <div ref={summaryRef} tabIndex={-1} role="alert" className={ui.statusError}>

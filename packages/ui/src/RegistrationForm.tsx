@@ -260,9 +260,9 @@ function Flow({
 
   if (step === "payment") {
     return (
-      <section className={ui.section} aria-labelledby={`${uid}-pay-h`}>
+      <section className={ui.section} aria-label="Choose your registration">
         <div className="card-body gap-4">
-          <h2 id={`${uid}-pay-h`} ref={headingRef} tabIndex={-1} className="text-2xl outline-none">
+          <h2 ref={headingRef} tabIndex={-1} className="text-2xl outline-none">
             Choose your registration
           </h2>
           {!clientSecret ? (
@@ -301,11 +301,13 @@ function Flow({
     );
   }
 
+  // The forms and sections here are named with aria-label (the heading's text), not aria-labelledby: see ProposalForm.
+  const heading = "Your details";
   return (
-    <form onSubmit={next} noValidate className={`${ui.section}`} aria-labelledby={`${uid}-details-h`}>
+    <form onSubmit={next} noValidate className={`${ui.section}`} aria-label={heading}>
       <div className="card-body gap-5">
         <h2 id={`${uid}-details-h`} ref={headingRef} tabIndex={-1} className="text-2xl outline-none">
-          Your details
+          {heading}
         </h2>
 
         {problems.length > 0 && (
@@ -410,9 +412,9 @@ function Registered({
   }
 
   return (
-    <section className={ui.section} aria-labelledby={`${uid}-h`}>
+    <section className={ui.section} aria-label="You're registered">
       <div className="card-body gap-4">
-        <h2 id={`${uid}-h`} className="text-2xl">
+        <h2 className="text-2xl">
           You&apos;re registered
         </h2>
         <p>
