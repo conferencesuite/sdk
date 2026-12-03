@@ -11,11 +11,10 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "noEmit": true,
-    "baseUrl": ".",
     "paths": {
-      "@conferencesuite/core/*": ["packages/core/src/*"],
-      "@conferencesuite/react/*": ["packages/react/src/*"],
-      "@conferencesuite/ui/*": ["packages/ui/src/*"]
+      "@conferencesuite/core/*": ["./packages/core/src/*"],
+      "@conferencesuite/react/*": ["./packages/react/src/*"],
+      "@conferencesuite/ui/*": ["./packages/ui/src/*"]
     }
   }
 }
