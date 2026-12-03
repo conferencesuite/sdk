@@ -27,7 +27,7 @@ Trusted publishing needs each package to exist on npm first, so the first publis
 npm login                      # the account that owns the conferencesuite org, 2FA on
 yarn install --immutable
 yarn release:dry-run           # lists the three packages; publishes nothing
-yarn build && node scripts/publish.mjs   # publishes 0.0.0 of core, react, ui (no provenance outside CI)
+yarn build && node scripts/publish.mjs   # publishes 0.0.0 of every package (provenance is added only in CI)
 ```
 
 Then, for each of the three packages on npmjs.com: *Settings → Trusted publisher → GitHub Actions* with organization
@@ -38,6 +38,9 @@ Then, for each of the three packages on npmjs.com: *Settings → Trusted publish
   to the scope as the `NPM_TOKEN` secret and set `NODE_AUTH_TOKEN` in the publish step; remove it again afterwards.
 
 The first release is `0.1.0` (a pending changeset is a minor bump from `0.0.0`).
+
+Provenance is requested by `scripts/publish.mjs` only when it runs in GitHub Actions. It is deliberately not in the
+packages' `publishConfig`: npm would then demand it on every publish, and a local publish has no CI provider to attest.
 
 ## Known limits
 
