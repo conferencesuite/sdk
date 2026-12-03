@@ -9,4 +9,4 @@ Part of the [Conference Suite SDK](https://github.com/conferencesuite/sdk). Lice
 Every rule (limits, pricing, paid state) lives in the Conference Suite's database; this package calls the API
 and renders the answer.
 
-Deep imports are supported: `import { ... } from "@conferencesuite/core/<path>"`.
+Import from the package root: `import { ... } from "@conferencesuite/core"`. The supported API is listed in [docs/public-api.md](../../docs/public-api.md); deep imports (`@conferencesuite/core/<path>`) keep working until 1.0 but are internal.
