@@ -22,7 +22,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsdown",
     "prepack": "cp ../../LICENSE ../../NOTICE .",
     "postpack": "rm -f LICENSE NOTICE"
   },
@@ -37,6 +37,7 @@
     "@conferencesuite/core": "workspace:^"
   },
   "peerDependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "react": "^19"
   }
 }

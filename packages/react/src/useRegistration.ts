@@ -8,6 +8,7 @@ import { getMembership, getProfile } from "@conferencesuite/core/registration/me
 import { type RegistrationState, priceOptions, registrationState } from "@conferencesuite/core/registration/options";
 import type { Details, Membership, PriceOption, RegistrationFormSchema, RegistrationProducts } from "@conferencesuite/core/registration/types";
 import type { SuiteConfig } from "@conferencesuite/core/types";
+import type { User } from "@supabase/supabase-js";
 import { useAuth } from "./AuthProvider";
 import { useStableConfig } from "./useStableConfig";
 
@@ -61,7 +62,8 @@ export function useRegistrationActions(rawConfig: SuiteConfig) {
 export function useRegistration(rawConfig: SuiteConfig) {
   const config = useStableConfig(rawConfig);
   const auth = useAuth();
-  const { user, ready } = auth;
+  const { ready } = auth;
+  const user: User | null = auth.user;
   const supabaseRef = useRef(auth.supabase);
   useEffect(() => {
     supabaseRef.current = auth.supabase;

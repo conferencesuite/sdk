@@ -7,6 +7,7 @@ import { registrationMessage } from "@conferencesuite/core/registration/errors";
 import { getProfile } from "@conferencesuite/core/registration/member";
 import type { Details } from "@conferencesuite/core/registration/types";
 import type { SuiteConfig } from "@conferencesuite/core/types";
+import type { User } from "@supabase/supabase-js";
 import { useAuth } from "./AuthProvider";
 import { useStableConfig } from "./useStableConfig";
 
@@ -21,7 +22,8 @@ export type FormLoad = { status: "loading" } | { status: "error"; message: strin
 export function useSuiteForm(rawConfig: SuiteConfig, formId: string) {
   const config = useStableConfig(rawConfig);
   const auth = useAuth();
-  const { user, ready } = auth;
+  const { ready } = auth;
+  const user: User | null = auth.user;
   const supabaseRef = useRef(auth.supabase);
   const tokenRef = useRef(auth.accessToken);
   useEffect(() => {

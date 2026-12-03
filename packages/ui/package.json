@@ -22,7 +22,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsdown",
     "prepack": "cp ../../LICENSE ../../NOTICE .",
     "postpack": "rm -f LICENSE NOTICE"
   },
