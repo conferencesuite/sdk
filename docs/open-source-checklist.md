@@ -24,7 +24,7 @@ box is checked.
 
 ## Needs the code
 - [x] Extraction with history, then the history read for private data: no secrets or keys; customer names and the real org id
-      were scrubbed from all 13 commits before they were brought in. Author emails of the maintainer remain in the history.
+      were scrubbed from all 13 commits before they were brought in. Author emails were rewritten to the GitHub noreply address on 2026-12-03 (#37).
 - [x] Dependency license audit in CI (`yarn licenses`: 19 production packages, all allowed). Still to check: copied code and fonts
 - [ ] Contract test against the suite; `openapi/` published under the same license
 - [ ] Changesets and the release workflow working end to end on a prerelease

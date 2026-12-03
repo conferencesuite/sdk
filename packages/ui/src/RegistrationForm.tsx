@@ -1,21 +1,21 @@
 "use client";
 
-import { RadioGroup } from "@ark-ui/react/radio-group";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { checkEmail } from "@conferencesuite/core/auth/api";
 import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
-import { formatDay, roleLabel } from "@conferencesuite/core/registration/options";
-import type { Details, FieldValue, FormField, PriceOption, RegistrationRole } from "@conferencesuite/core/registration/types";
-import { REGISTRATION_ROLES } from "@conferencesuite/core/registration/types";
+import { emptySelection, hasSelection, type Selection } from "@conferencesuite/core/registration/catalog";
+import { formatDay } from "@conferencesuite/core/registration/options";
+import type { Details, FieldValue, FormField, Membership } from "@conferencesuite/core/registration/types";
 import { type Errors, isAskable, isEmail, validateDetails, validateValues } from "@conferencesuite/core/registration/validation";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { type RegistrationData, useRegistration } from "@conferencesuite/react/useRegistration";
 import { ui } from "./classes";
+import { CatalogPicker } from "./CatalogPicker";
 import { CheckoutMount } from "./CheckoutMount";
 import { FieldInput } from "./fields";
 
-const EMPTY: Details = { fname: "", lname: "", email: "", institution: "", role: "" };
+const EMPTY: Details = { fname: "", lname: "", email: "", institution: "" };
 
 type EmailHint = "account" | null;
 
@@ -32,8 +32,8 @@ function Notice({ tone, title, children }: { tone: "info" | "error"; title: stri
 
 /**
  * The registration form, rendered natively from the suite's `registration` form:
- * your details and the form's questions, then a price, then Stripe's embedded
- * checkout. Whether registration is open, full or already done for you is decided by
+ * your details and the form's questions, then the registration tier and add-ons the
+ * organizers sell, then Stripe's embedded checkout. Whether registration is open, full or already done for you is decided by
  * the suite (database guards); this only shows it.
  *
  * `returnPath` is where Stripe sends people back (a page rendering <PaymentStatus />).
@@ -81,14 +81,18 @@ export function RegistrationForm({ config, returnPath = "/register/status" }: { 
     );
   }
 
-  if (reg.membership?.paid_this_cycle) {
+  if (reg.membership?.registration_status === "pending") {
     return (
-      <Notice tone="info" title="You're registered">
+      <Notice tone="info" title="Your payment is on its way">
         <p>
-          We have your registration as a {reg.membership.role} attendee. There is nothing more to do; see you at the conference.
+          We have your {reg.membership.tier_name ? `${reg.membership.tier_name} ` : ""}registration, waiting for your bank transfer to arrive. Once it does, you&apos;re registered; there is
+          nothing more to do here.
         </p>
       </Notice>
     );
+  }
+  if (reg.membership?.paid_this_cycle) {
+    return <Registered config={config} returnPath={returnPath} membership={reg.membership} data={load} reg={reg} />;
   }
   if (!load.form || !load.form.schema?.some((f) => f.type === "payment")) {
     return (
@@ -127,7 +131,7 @@ function Flow({
   const [edits, setEdits] = useState<Partial<Details>>({});
   const [values, setValues] = useState<Record<string, FieldValue>>(() => draft?.values ?? {});
   const [errors, setErrors] = useState<{ details: Errors; values: Errors }>({ details: {}, values: {} });
-  const [priceId, setPriceId] = useState(() => draft?.priceId ?? "");
+  const [selection, setSelection] = useState<Selection>(() => draft?.selection ?? emptySelection());
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -144,7 +148,6 @@ function Flow({
       base.fname ||= profile.fname ?? "";
       base.lname ||= profile.lname ?? "";
       base.institution ||= profile.institution ?? "";
-      base.role ||= profile.role ?? "";
       base.email = profile.email || base.email;
     }
     return { ...base, ...edits };
@@ -160,11 +163,9 @@ function Flow({
     headingRef.current?.focus();
   }, [step]);
 
-  const options: PriceOption[] = useMemo(() => data.options.filter((o) => o.role === details.role), [data.options, details.role]);
-  const chosen = options.find((o) => o.priceId === priceId) ?? options[0];
-  const roles = REGISTRATION_ROLES.filter((r) => data.options.some((o) => o.role === r));
-  const stripeAccount = data.products.stripeAccount;
-  const publishableKey = data.products.publishableKey;
+  const { catalog } = data;
+  const stripeAccount = catalog.stripeAccount;
+  const publishableKey = catalog.publishableKey;
 
   const setDetail = (k: keyof Details) => (v: string) => setEdits((e) => ({ ...e, [k]: v }));
 
@@ -198,15 +199,18 @@ function Flow({
   }
 
   async function pay() {
-    if (!chosen) return;
+    if (!selection.tierOfferId) {
+      setFailure("Choose a registration option to continue.");
+      return;
+    }
     setBusy(true);
     setFailure(null);
     try {
-      reg.actions.drafts.save(formId, { details, values, priceId: chosen.priceId });
+      reg.actions.drafts.save(formId, { details, values, selection });
       const { clientSecret: secret } = await reg.actions.checkout({
         formId,
         fieldId: paymentField.id,
-        priceId: chosen.priceId,
+        selection,
         details,
         returnUrl: `${window.location.origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}`,
       });
@@ -259,41 +263,28 @@ function Flow({
       <section className={ui.section} aria-labelledby={`${uid}-pay-h`}>
         <div className="card-body gap-4">
           <h2 id={`${uid}-pay-h`} ref={headingRef} tabIndex={-1} className="text-2xl outline-none">
-            Payment
+            Choose your registration
           </h2>
           {!clientSecret ? (
             <>
               <p>
-                Registering as <strong>{roleLabel(details.role as RegistrationRole)}</strong>: {details.fname} {details.lname} ({details.email}).
+                Registering: {details.fname} {details.lname} ({details.email}).
               </p>
-              {options.length === 0 ? (
-                <Notice tone="error" title="There is no price for that role right now">
-                  <p>Go back and choose another role, or contact the organizers.</p>
-                </Notice>
-              ) : (
-                <RadioGroup.Root value={chosen?.priceId ?? ""} onValueChange={(e) => setPriceId(e.value ?? "")} className="flex flex-col gap-2">
-                  <RadioGroup.Label className={ui.label}>Registration level</RadioGroup.Label>
-                  {options.map((o) => (
-                    <RadioGroup.Item key={o.priceId} value={o.priceId} className={ui.radioItem}>
-                      <RadioGroup.ItemControl className={ui.radioDot} />
-                      <RadioGroup.ItemText className="flex flex-1 justify-between gap-4">
-                        <span>{o.label}</span>
-                        <span className="font-semibold">{o.price}</span>
-                      </RadioGroup.ItemText>
-                      <RadioGroup.ItemHiddenInput />
-                    </RadioGroup.Item>
-                  ))}
-                </RadioGroup.Root>
-              )}
+              <CatalogPicker
+                catalog={catalog}
+                selection={selection}
+                onChange={setSelection}
+                onApplyCode={async (code) => (await reg.applyCode(code)).codeValid === true}
+              />
               {failure && (
                 <p role="alert" className={ui.statusError}>
                   {failure}
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary" disabled={busy || !chosen} onClick={pay}>
+                <button type="button" className="btn btn-primary" disabled={busy || !selection.tierOfferId} onClick={pay}>
                   {busy && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
-                  {chosen ? `Continue to payment (${chosen.price})` : "Continue to payment"}
+                  Continue to payment
                 </button>
                 <button type="button" className={ui.secondary} disabled={busy} onClick={() => setStep("details")}>
                   Back to your details
@@ -351,33 +342,6 @@ function Flow({
 
         {textField("institution", "Institution", { auto: "organization" })}
 
-        <div className={ui.field}>
-          <label htmlFor={`${uid}-role`} className={ui.label}>
-            Role <span aria-hidden="true">*</span>
-          </label>
-          <select
-            id={`${uid}-role`}
-            className={`${ui.select} ${detailErr("role") ? ui.inputInvalid : ""}`}
-            value={details.role}
-            aria-required="true"
-            aria-invalid={!!detailErr("role")}
-            aria-describedby={detailErr("role") ? `${uid}-role-error` : undefined}
-            onChange={(e) => setDetail("role")(e.target.value)}
-          >
-            <option value="">Choose your role</option>
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {roleLabel(r)}
-              </option>
-            ))}
-          </select>
-          {detailErr("role") && (
-            <p id={`${uid}-role-error`} className={ui.fieldError}>
-              {detailErr("role")}
-            </p>
-          )}
-        </div>
-
         {askable.map((f) => (
           <FieldInput key={f.id} field={f} value={values[f.id]} error={errors.values[f.id]} onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))} />
         ))}
@@ -389,5 +353,115 @@ function Flow({
         </div>
       </div>
     </form>
+  );
+}
+
+
+/**
+ * Someone who is registered: what they have, and (if any are on sale) a way to add more add-ons. The suite
+ * takes the order for add-ons alone; their registration is not touched.
+ */
+function Registered({
+  config,
+  returnPath,
+  membership,
+  data,
+  reg,
+}: {
+  config: SuiteConfig;
+  returnPath: string;
+  membership: Membership;
+  data: Extract<ReturnType<typeof useRegistration>["load"], { status: "ready" }> & RegistrationData;
+  reg: ReturnType<typeof useRegistration>;
+}) {
+  const uid = useId();
+  const { catalog } = data;
+  const formId = config.registrationFormId;
+  const paymentField = data.form?.schema?.find((f) => f.type === "payment");
+  // Only add-ons they could still take: not at their limit, not sold out
+  const have = new Map(membership.addons.map((a) => [a.addonId, a.quantity]));
+  const open = catalog.addons.filter((a) => (have.get(a.id) ?? 0) < a.maxPerPerson && (a.remaining === null || a.remaining > 0));
+  const addonsCatalog = { ...catalog, tiers: [], addons: open };
+  const [selection, setSelection] = useState<Selection>(emptySelection());
+  const [adding, setAdding] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+
+  async function pay() {
+    if (!formId || !paymentField) return;
+    setBusy(true);
+    setFailure(null);
+    try {
+      const details = { fname: reg.profile?.fname ?? "", lname: reg.profile?.lname ?? "", email: reg.profile?.email ?? reg.auth.user?.email ?? "", institution: reg.profile?.institution ?? "" };
+      const { clientSecret: secret } = await reg.actions.checkout({
+        formId,
+        fieldId: paymentField.id,
+        selection,
+        details,
+        returnUrl: `${window.location.origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}`,
+      });
+      setClientSecret(secret);
+    } catch (e) {
+      setFailure(registrationMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className={ui.section} aria-labelledby={`${uid}-h`}>
+      <div className="card-body gap-4">
+        <h2 id={`${uid}-h`} className="text-2xl">
+          You&apos;re registered
+        </h2>
+        <p>
+          {membership.tier_name ? `Your registration: ${membership.tier_name}.` : "We have your registration."} There is nothing more to do; see you at the conference.
+        </p>
+        {membership.addons.length > 0 && (
+          <div>
+            <p className={ui.label}>Your add-ons</p>
+            <ul className="list-disc pl-5">
+              {membership.addons.map((a) => (
+                <li key={a.addonId}>
+                  {a.name}
+                  {a.quantity > 1 ? ` × ${a.quantity}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {open.length > 0 && !clientSecret && (
+          <div className="flex flex-col gap-3">
+            {!adding ? (
+              <button type="button" className="btn btn-outline w-fit" onClick={() => setAdding(true)}>
+                Add to your registration
+              </button>
+            ) : (
+              <>
+                <CatalogPicker catalog={addonsCatalog} selection={selection} onChange={setSelection} addonsOnly />
+                {failure && (
+                  <p role="alert" className={ui.statusError}>
+                    {failure}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-primary" disabled={busy || !hasSelection(selection)} onClick={pay}>
+                    {busy && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
+                    Continue to payment
+                  </button>
+                  <button type="button" className={ui.secondary} disabled={busy} onClick={() => setAdding(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+        {clientSecret && catalog.publishableKey && catalog.stripeAccount && (
+          <CheckoutMount publishableKey={catalog.publishableKey} stripeAccount={catalog.stripeAccount} clientSecret={clientSecret} />
+        )}
+      </div>
+    </section>
   );
 }

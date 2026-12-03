@@ -1,19 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createFormCheckout, getCheckoutStatus, getRegistrationForm, getRegistrationProducts, submitRegistration } from "@conferencesuite/core/registration/api";
+import { createFormCheckout, getCatalog, getCheckoutStatus, getRegistrationForm, submitRegistration } from "@conferencesuite/core/registration/api";
 import { createDraftStore } from "@conferencesuite/core/registration/draft";
 import { registrationMessage } from "@conferencesuite/core/registration/errors";
 import { getMembership, getProfile } from "@conferencesuite/core/registration/member";
-import { type RegistrationState, priceOptions, registrationState } from "@conferencesuite/core/registration/options";
-import type { Details, Membership, PriceOption, RegistrationFormSchema, RegistrationProducts } from "@conferencesuite/core/registration/types";
+import { type RegistrationState, registrationState } from "@conferencesuite/core/registration/options";
+import type { Catalog, Details, Membership, RegistrationFormSchema, Selection } from "@conferencesuite/core/registration/types";
 import type { SuiteConfig } from "@conferencesuite/core/types";
+import type { User } from "@supabase/supabase-js";
 import { useAuth } from "./AuthProvider";
 import { useStableConfig } from "./useStableConfig";
 
 export type RegistrationData = {
-  products: RegistrationProducts;
-  options: PriceOption[];
+  catalog: Catalog;
   state: RegistrationState;
   form: RegistrationFormSchema | null;
 };
@@ -39,7 +39,7 @@ export function useRegistrationActions(rawConfig: SuiteConfig) {
   return useMemo(
     () => ({
       drafts,
-      async checkout(input: { formId: string; fieldId: string; priceId: string; details: Details; returnUrl: string }) {
+      async checkout(input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string }) {
         const token = await tokenRef.current();
         return createFormCheckout(config, { ...input, isPublic: true }, { token });
       },
@@ -54,14 +54,15 @@ export function useRegistrationActions(rawConfig: SuiteConfig) {
 }
 
 /**
- * Everything the registration screen needs: prices and the window (from the suite),
+ * Everything the registration screen needs: what is on sale and the window (from the suite),
  * the form's fields, and, once signed in, the person's profile and membership.
  * `formId` comes from config; without it there is nothing to render.
  */
 export function useRegistration(rawConfig: SuiteConfig) {
   const config = useStableConfig(rawConfig);
   const auth = useAuth();
-  const { user, ready } = auth;
+  const { ready } = auth;
+  const user: User | null = auth.user;
   const supabaseRef = useRef(auth.supabase);
   useEffect(() => {
     supabaseRef.current = auth.supabase;
@@ -76,12 +77,11 @@ export function useRegistration(rawConfig: SuiteConfig) {
     (async () => {
       setLoad({ status: "loading" });
       try {
-        const products = await getRegistrationProducts(config);
-        const options = priceOptions(products.products);
-        const state = registrationState(products, options);
+        const catalog = await getCatalog(config);
+        const state = registrationState(catalog);
         // The form is public; skip fetching it when registration can't happen anyway
         const form = formId && state.kind === "open" ? await getRegistrationForm(config, formId) : null;
-        if (alive) setLoad({ status: "ready", products, options, state, form });
+        if (alive) setLoad({ status: "ready", catalog, state, form });
       } catch (e) {
         if (alive) setLoad({ status: "error", message: registrationMessage(e) });
       }
@@ -113,7 +113,27 @@ export function useRegistration(rawConfig: SuiteConfig) {
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   const actions = useRegistrationActions(config);
 
-  return { load, retry, auth: { user, ready }, profile, membership, actions };
+  /**
+   * Ask the suite again with an access code (it reveals the hidden tiers the code unlocks). The catalog
+   * is replaced in place, so what the person has typed is not lost; `codeValid` says whether it worked.
+   */
+  const applyCode = useCallback(
+    async (code: string): Promise<Catalog> => {
+      const catalog = await getCatalog(config, code);
+      setLoad((cur) => (cur.status === "ready" ? { ...cur, catalog, state: registrationState(catalog) } : cur));
+      return catalog;
+    },
+    [config],
+  );
+
+  /** Re-read the signed-in person's membership (after paying for add-ons, say). */
+  const refreshMembership = useCallback(async () => {
+    if (!userId) return;
+    const membership = await getMembership(supabaseRef.current(), config.orgId);
+    setMember((cur) => (cur && cur.userId === userId ? { ...cur, membership } : cur));
+  }, [userId, config.orgId]);
+
+  return { load, retry, applyCode, refreshMembership, auth: { user, ready }, profile, membership, actions };
 }
 
 /** Just the state of registration (for buttons and badges elsewhere on the site). */
@@ -122,8 +142,8 @@ export function useRegistrationState(rawConfig: SuiteConfig): RegistrationState 
   const [state, setState] = useState<RegistrationState | null>(null);
   useEffect(() => {
     let alive = true;
-    getRegistrationProducts(config)
-      .then((p) => alive && setState(registrationState(p, priceOptions(p.products))))
+    getCatalog(config)
+      .then((c) => alive && setState(registrationState(c)))
       .catch(() => alive && setState({ kind: "unavailable" }));
     return () => {
       alive = false;

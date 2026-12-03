@@ -1,9 +1,10 @@
+import type { Selection } from "./catalog";
 import type { Details, FieldValue } from "./types";
 
 export type Draft = {
   details: Details;
   values: Record<string, FieldValue>;
-  priceId: string;
+  selection: Selection;
   savedAt: number;
 };
 

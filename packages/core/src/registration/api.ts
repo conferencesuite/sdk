@@ -1,6 +1,7 @@
 import { SuiteError, toSuiteError } from "../errors";
 import type { SuiteConfig } from "../types";
-import type { CheckoutStatus, Details, RegistrationProducts } from "./types";
+import { type Selection, selectionBody } from "./catalog";
+import type { Catalog, CheckoutStatus, Details } from "./types";
 
 // The two generic form calls live in core/forms; registration keeps its old names
 export { getPublicForm as getRegistrationForm, submitForm as submitRegistration } from "../forms/api";
@@ -22,21 +23,27 @@ async function call(url: string, init: RequestInit, deps: Deps): Promise<Respons
   return res;
 }
 
-/** `GET /api/stripe/registration-product`: prices, Stripe keys, and the window (`windowOpen` is decided by the suite). */
-export async function getRegistrationProducts(config: SuiteConfig, deps: Deps = {}): Promise<RegistrationProducts> {
-  const res = await call(`${config.suiteUrl}/api/stripe/registration-product?org_id=${config.orgId}`, {}, deps);
-  return (await res.json()) as RegistrationProducts;
+/**
+ * `GET /api/registration/catalog`: the tiers and add-ons on sale now, the window (`windowOpen` is decided by
+ * the suite) and what embedded checkout needs. A `code` reveals the hidden tiers it unlocks (`codeValid`).
+ */
+export async function getCatalog(config: SuiteConfig, code?: string, deps: Deps = {}): Promise<Catalog> {
+  const qs = new URLSearchParams({ org_id: config.orgId });
+  if (code?.trim()) qs.set("code", code.trim());
+  const res = await call(`${config.suiteUrl}/api/registration/catalog?${qs}`, {}, deps);
+  return (await res.json()) as Catalog;
 }
 
 /**
- * `POST /api/stripe/form-checkout`: an embedded checkout for the form's payment field.
- * The suite's registration guard runs here, so a closed window, a full org or an
- * already-registered person comes back as a typed error (`registration_closed`,
- * `already_registered`, ...). Bearer when signed in; guests send their email.
+ * `POST /api/stripe/form-checkout`: an embedded checkout for the form's payment field, for a tier and/or
+ * add-ons. The suite's guards run here and hold the places for the checkout's life, so a closed window,
+ * a sold-out tier, a bad code or an already-registered person comes back as a typed error
+ * (`registration_closed`, `sold_out`, `invalid_code`, `already_registered`, ...). Bearer when signed in;
+ * guests send their email.
  */
 export async function createFormCheckout(
   config: SuiteConfig,
-  input: { formId: string; fieldId: string; priceId: string; details: Details; returnUrl: string; isPublic: boolean },
+  input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string; isPublic: boolean },
   deps: Deps = {},
 ): Promise<{ clientSecret: string }> {
   const { details } = input;
@@ -49,7 +56,7 @@ export async function createFormCheckout(
         org_id: config.orgId,
         form_id: input.formId,
         field_id: input.fieldId,
-        price_id: input.priceId,
+        ...selectionBody(input.selection),
         is_public: input.isPublic,
         return_url: input.returnUrl,
         email: details.email,
