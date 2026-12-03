@@ -88,8 +88,8 @@ export function createAuthService(config: SuiteConfig, deps: Deps) {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        // handle_new_user reads these to create the member row (role is always student here)
-        options: { data: { fname, lname, role: "student", institution, org_id: config.orgId } },
+        // handle_new_user reads these to create the member row (a signup is always a member: access is an admin's to give)
+        options: { data: { fname, lname, institution, org_id: config.orgId } },
       });
       if (error) throw authError(error.message, error.status);
       // With email confirmation on, Supabase answers a sign-up for an existing email with a

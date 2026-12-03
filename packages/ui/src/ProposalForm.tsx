@@ -4,9 +4,7 @@ import { Mail } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { checkEmail } from "@conferencesuite/core/auth/api";
 import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
-import { roleLabel } from "@conferencesuite/core/registration/options";
 import type { Details, FieldValue, FormField } from "@conferencesuite/core/registration/types";
-import { REGISTRATION_ROLES } from "@conferencesuite/core/registration/types";
 import {
   buildSubmissionData,
   type Errors,
@@ -26,7 +24,6 @@ const EMPTY: Details = {
   lname: "",
   email: "",
   institution: "",
-  role: "",
 };
 
 /**
@@ -118,7 +115,6 @@ function Filled({
       base.fname = profile.fname ?? "";
       base.lname = profile.lname ?? "";
       base.institution = profile.institution ?? "";
-      base.role = profile.role ?? "";
       base.email = profile.email ?? "";
     }
     return { ...base, ...edits };
@@ -274,32 +270,6 @@ function Filled({
               </div>
             )}
             {text("institution", "Institution", { auto: "organization" })}
-            <div className={ui.field}>
-              <label htmlFor={`${uid}-role`} className={ui.label}>
-                Role <span aria-hidden="true">*</span>
-              </label>
-              <select
-                id={`${uid}-role`}
-                className={`${ui.select} ${detailErr("role") ? ui.inputInvalid : ""}`}
-                value={details.role}
-                aria-required="true"
-                aria-invalid={!!detailErr("role")}
-                aria-describedby={detailErr("role") ? `${uid}-role-error` : undefined}
-                onChange={(e) => setDetail("role")(e.target.value)}
-              >
-                <option value="">Choose your role</option>
-                {REGISTRATION_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {roleLabel(r)}
-                  </option>
-                ))}
-              </select>
-              {detailErr("role") && (
-                <p id={`${uid}-role-error`} className={ui.fieldError}>
-                  {detailErr("role")}
-                </p>
-              )}
-            </div>
           </>
         )}
         {askable.map((f) => (
@@ -334,7 +304,7 @@ function Filled({
 function SignedInCard({ email, profile }: { email: string; profile: Partial<Details> | null }) {
   const name = [profile?.fname, profile?.lname].filter(Boolean).join(" ");
   const initials = (name ? name.split(" ").map((w) => w[0]) : [email[0] ?? "?"]).join("").slice(0, 2).toUpperCase();
-  const where = [profile?.institution, profile?.role ? roleLabel(profile.role) : ""].filter(Boolean).join(" · ");
+  const where = profile?.institution ?? "";
   return (
     <div className={ui.personCard} data-testid="signed-in-card">
       <span className={ui.personAvatar} aria-hidden="true">

@@ -185,7 +185,7 @@ describe("auth service", () => {
     expect(signUp).toHaveBeenCalledWith({
       email: "a@b.co",
       password: "secret1",
-      options: { data: { fname: "Al", lname: "Li", role: "student", institution: "MIT", org_id: "org-1" } },
+      options: { data: { fname: "Al", lname: "Li", institution: "MIT", org_id: "org-1" } },
     });
   });
 

@@ -9,7 +9,14 @@ export type RegistrationCode =
   | "already_registered"
   | "account_exists"
   | "payment_pending"
-  | "plan_inactive";
+  | "plan_inactive"
+  | "sold_out"
+  | "offer_closed"
+  | "invalid_code"
+  | "not_eligible"
+  | "addon_requires_registration"
+  | "addon_limit"
+  | "nothing_selected";
 
 const MESSAGES: Record<RegistrationCode, string> = {
   subscription_inactive: "Registration is not open right now.",
@@ -20,6 +27,13 @@ const MESSAGES: Record<RegistrationCode, string> = {
   account_exists: "That email already has an account. Sign in to continue; your details are kept.",
   payment_pending: "Your bank transfer hasn't arrived yet. Finish it, or contact the organizers, before paying again.",
   plan_inactive: "Registration is not available right now.",
+  sold_out: "That option just sold out. Choose another.",
+  offer_closed: "That price is no longer available. Choose another.",
+  invalid_code: "That access code didn't match. Check it and try again.",
+  not_eligible: "One of your add-ons isn't available with that registration. Remove it or choose another.",
+  addon_requires_registration: "Add-ons need a registration. Choose a registration option too.",
+  addon_limit: "You've reached the most of an add-on one person can take.",
+  nothing_selected: "Choose a registration option to continue.",
 };
 
 export const isRegistrationCode = (code: unknown): code is RegistrationCode =>

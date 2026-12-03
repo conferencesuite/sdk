@@ -1,70 +1,47 @@
 import { describe, expect, it, vi } from "vitest";
 import { SuiteError } from "../../errors";
-import { createFormCheckout, getRegistrationForm, getRegistrationProducts, submitRegistration } from "../api";
+import { createFormCheckout, getCatalog, getRegistrationForm, submitRegistration } from "../api";
+import { type Catalog, addonEligible, emptySelection, hasSelection, selectedTierId, selectionBody, selectionLines } from "../catalog";
 import { createDraftStore } from "../draft";
 import { registrationMessage } from "../errors";
-import { formatDay, priceOptions, registrationState } from "../options";
-import type { Details, FormField, RegistrationProducts, SuiteProduct } from "../types";
+import { formatDay, registrationState } from "../options";
+import type { Details, FormField } from "../types";
 import { buildSubmissionData, entryBounds, validateDetails, validateValues } from "../validation";
 
 const config = { orgId: "org-1", suiteUrl: "https://suite.test", supabaseUrl: "", supabaseKey: "" };
-const details: Details = { fname: "Ada", lname: "Lovelace", email: "ada@example.com", institution: "Analytical Engines", role: "student" };
+const details: Details = { fname: "Ada", lname: "Lovelace", email: "ada@example.com", institution: "Analytical Engines" };
 
-const product = (over: Partial<SuiteProduct> & { amount?: number | null } = {}): SuiteProduct => ({
-  id: "prod_1",
-  name: "Student",
-  active: true,
-  metadata: { role: "student" },
-  default_price: { id: "price_1", unit_amount: over.amount === undefined ? 25000 : over.amount, currency: "usd" },
+const offer = (id: string, amount: number, over: object = {}) => ({ id, label: "", amount, currency: "usd", startsAt: null, endsAt: null, remaining: null, ...over });
+const catalog = (over: Partial<Catalog> = {}): Catalog => ({
+  currency: "usd",
+  registration: { startDate: null, endDate: null, windowOpen: true },
+  subscriptionActive: true,
+  stripeAccount: "acct_1",
+  publishableKey: "pk_test_1",
+  tiers: [
+    { id: "t-ec", name: "Early career", description: "", hidden: false, remaining: null, offers: [offer("o-ec", 25000, { label: "Early bird" })] },
+    { id: "t-pro", name: "Professional", description: "", hidden: false, remaining: 3, offers: [offer("o-pro", 45000)] },
+  ],
+  addons: [
+    { id: "a-boat", category: "excursion", name: "Harbour boat", description: "", maxPerPerson: 2, requiresRegistration: true, eligibleTierIds: null, remaining: 10, offers: [offer("o-boat", 2000)] },
+    { id: "a-gala", category: "food", name: "Gala dinner", description: "", maxPerPerson: 1, requiresRegistration: true, eligibleTierIds: ["t-pro"], remaining: null, offers: [offer("o-gala", 6000)] },
+  ],
   ...over,
 });
 
-describe("priceOptions", () => {
-  it("keeps active registration products, cheapest first, and formats the price", () => {
-    const opts = priceOptions([
-      product({ id: "p2", name: "Professional", metadata: { role: "professional" }, default_price: { id: "price_pro", unit_amount: 45000, currency: "usd" } }),
-      product(),
-    ]);
-    expect(opts.map((o) => [o.role, o.priceId, o.price])).toEqual([
-      ["student", "price_1", "$250.00"],
-      ["professional", "price_pro", "$450.00"],
-    ]);
-  });
-
-  it("drops inactive, membership, role-less, admin and price-less products", () => {
-    expect(
-      priceOptions([
-        product({ active: false }),
-        product({ metadata: { role: "student", type: "membership" } }),
-        product({ metadata: {} }),
-        product({ metadata: { role: "admin" } }),
-        product({ amount: null }),
-        product({ default_price: "price_str" }),
-      ]),
-    ).toEqual([]);
-  });
-});
-
 describe("registrationState", () => {
-  const data = (over: Partial<RegistrationProducts> & { windowOpen?: boolean; startDate?: string | null } = {}): RegistrationProducts => ({
-    products: [],
-    registration: { startDate: over.startDate ?? null, endDate: null, windowOpen: over.windowOpen ?? true },
-    subscriptionActive: over.subscriptionActive,
-    configError: over.configError,
-  });
-  const one = priceOptions([product()]);
-
   it("takes open/closed from the suite's windowOpen, and uses today only to word it", () => {
-    expect(registrationState(data(), one).kind).toBe("open");
-    expect(registrationState(data({ windowOpen: false, startDate: "2027-01-08" }), one, "2026-12-01")).toEqual({ kind: "opens_soon", startDate: "2027-01-08" });
-    expect(registrationState(data({ windowOpen: false, startDate: "2027-01-08" }), one, "2027-03-20").kind).toBe("closed");
-    expect(registrationState(data({ windowOpen: false }), one).kind).toBe("closed");
+    expect(registrationState(catalog()).kind).toBe("open");
+    const closed = catalog({ registration: { startDate: "2027-01-08", endDate: null, windowOpen: false } });
+    expect(registrationState(closed, "2026-12-01")).toEqual({ kind: "opens_soon", startDate: "2027-01-08" });
+    expect(registrationState(closed, "2027-03-20").kind).toBe("closed");
+    expect(registrationState(catalog({ registration: { startDate: null, endDate: null, windowOpen: false } })).kind).toBe("closed");
   });
 
-  it("is unavailable without a plan, an account, or products", () => {
-    expect(registrationState(data({ subscriptionActive: false }), one).kind).toBe("unavailable");
-    expect(registrationState(data({ configError: "no_account" }), one).kind).toBe("unavailable");
-    expect(registrationState(data(), []).kind).toBe("unavailable");
+  it("is unavailable without a plan, an account, or anything on sale", () => {
+    expect(registrationState(catalog({ subscriptionActive: false })).kind).toBe("unavailable");
+    expect(registrationState(catalog({ stripeAccount: null })).kind).toBe("unavailable");
+    expect(registrationState(catalog({ tiers: [], addons: [] })).kind).toBe("unavailable");
   });
 
   it("formats a day without shifting time zones", () => {
@@ -72,11 +49,41 @@ describe("registrationState", () => {
   });
 });
 
+describe("selection", () => {
+  const c = catalog();
+
+  it("prices a tier and add-ons from the catalog, with names that carry the offer label", () => {
+    const { lines, total, currency } = selectionLines(c, { tierOfferId: "o-ec", addons: { "o-boat": 2 }, code: "" });
+    expect(lines.map((l) => [l.name, l.quantity, l.amount])).toEqual([["Early career · Early bird", 1, 25000], ["Harbour boat", 2, 4000]]);
+    expect(total).toBe(29000);
+    expect(currency).toBe("usd");
+  });
+
+  it("knows the chosen tier, who may take an add-on, and whether anything is chosen", () => {
+    expect(selectedTierId(c, { tierOfferId: "o-pro", addons: {}, code: "" })).toBe("t-pro");
+    expect(addonEligible(c.addons[0], null)).toBe(true);
+    expect(addonEligible(c.addons[1], "t-ec")).toBe(false);
+    expect(addonEligible(c.addons[1], "t-pro")).toBe(true);
+    expect(addonEligible(c.addons[1], null)).toBe(false);
+    expect(hasSelection(emptySelection())).toBe(false);
+    expect(hasSelection({ tierOfferId: null, addons: { "o-boat": 1 }, code: "" })).toBe(true);
+  });
+
+  it("sends only what was chosen, and the code when there is one", () => {
+    expect(selectionBody({ tierOfferId: "o-ec", addons: { "o-boat": 2, "o-gala": 0 }, code: " SPEAK " })).toEqual({
+      tier_offer_id: "o-ec",
+      addons: [{ offer_id: "o-boat", quantity: 2 }],
+      code: "SPEAK",
+    });
+    expect(selectionBody(emptySelection())).toEqual({ addons: [] });
+  });
+});
+
 describe("validateDetails", () => {
   it("accepts a full profile", () => expect(validateDetails(details)).toEqual({}));
   it("flags each gap by field", () => {
-    expect(Object.keys(validateDetails({ fname: "", lname: " ", email: "nope", institution: "MI", role: "" })).sort()).toEqual(
-      ["email", "fname", "institution", "lname", "role"],
+    expect(Object.keys(validateDetails({ fname: "", lname: " ", email: "nope", institution: "MI" })).sort()).toEqual(
+      ["email", "fname", "institution", "lname"],
     );
   });
 });
@@ -129,12 +136,12 @@ describe("draft store", () => {
     const m = new Map<string, string>();
     return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
   };
-  const draft = { details, values: { q1: "x" }, priceId: "price_1" };
+  const draft = { details, values: { q1: "x" }, selection: { tierOfferId: "o-ec", addons: { "o-boat": 1 }, code: "" } };
 
   it("round-trips, expires after a day, and clears", () => {
     const s = createDraftStore(mem());
     s.save("f", draft, 1000);
-    expect(s.load("f", 2000)?.priceId).toBe("price_1");
+    expect(s.load("f", 2000)?.selection.tierOfferId).toBe("o-ec");
     expect(s.load("f", 1000 + 25 * 3600 * 1000)).toBeNull();
     s.clear("f");
     expect(s.load("f", 2000)).toBeNull();
@@ -158,9 +165,12 @@ describe("api", () => {
       [409, "already_registered", /already registered/],
       [402, "registration_limit", /full/],
       [402, "member_limit", /isn't accepting/],
+      [409, "sold_out", /sold out/],
+      [400, "invalid_code", /access code/],
+      [409, "addon_limit", /most of an add-on/],
     ] as const) {
       const f = reply(status, { message: "server words", code });
-      const err = await createFormCheckout(config, { formId: "f", fieldId: "p", priceId: "price_1", details, returnUrl: "https://x/y", isPublic: true }, { fetch: f }).catch((e) => e);
+      const err = await createFormCheckout(config, { formId: "f", fieldId: "p", selection: { tierOfferId: "o-ec", addons: { "o-boat": 1 }, code: "" }, details, returnUrl: "https://x/y", isPublic: true }, { fetch: f }).catch((e) => e);
       expect(err).toBeInstanceOf(SuiteError);
       expect(err.code).toBe(code);
       expect(err.status).toBe(status);
@@ -169,37 +179,50 @@ describe("api", () => {
   });
 
   it("reports a network failure as such", async () => {
-    const err = await getRegistrationProducts(config, { fetch: vi.fn(async () => { throw new TypeError("Failed to fetch"); }) }).catch((e) => e);
+    const err = await getCatalog(config, undefined, { fetch: vi.fn(async () => { throw new TypeError("Failed to fetch"); }) }).catch((e) => e);
     expect(err.code).toBe("network");
     expect(registrationMessage(err)).toMatch(/reach the server/);
   });
 
   it("sends the checkout body, with Bearer only when signed in", async () => {
     const f = reply(200, { clientSecret: "cs_secret" });
-    await createFormCheckout(config, { formId: "f", fieldId: "p", priceId: "price_1", details, returnUrl: "https://x/y", isPublic: true }, { fetch: f });
+    await createFormCheckout(config, { formId: "f", fieldId: "p", selection: { tierOfferId: "o-ec", addons: { "o-boat": 1 }, code: "" }, details, returnUrl: "https://x/y", isPublic: true }, { fetch: f });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://suite.test/api/stripe/form-checkout");
     expect(new Headers(init.headers).get("Authorization")).toBeNull();
-    expect(JSON.parse(init.body as string)).toMatchObject({ org_id: "org-1", form_id: "f", price_id: "price_1", email: "ada@example.com", is_public: true });
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      org_id: "org-1",
+      form_id: "f",
+      tier_offer_id: "o-ec",
+      addons: [{ offer_id: "o-boat", quantity: 1 }],
+      email: "ada@example.com",
+      is_public: true,
+    });
+    expect(JSON.parse(init.body as string).price_id).toBeUndefined();
 
     const g = reply(200, { clientSecret: "cs_secret" });
-    await createFormCheckout(config, { formId: "f", fieldId: "p", priceId: "price_1", details, returnUrl: "https://x/y", isPublic: true }, { fetch: g, token: "tok" });
+    await createFormCheckout(config, { formId: "f", fieldId: "p", selection: { tierOfferId: "o-ec", addons: { "o-boat": 1 }, code: "" }, details, returnUrl: "https://x/y", isPublic: true }, { fetch: g, token: "tok" });
     expect(new Headers((g.mock.calls[0] as unknown as [string, RequestInit])[1].headers).get("Authorization")).toBe("Bearer tok");
   });
 
   it("submits as a guest with user_json, and as a member without it", async () => {
     const guest = reply(201, { id: "s1" });
     await submitRegistration(config, { formId: "f", data: [], guest: details }, { fetch: guest });
-    expect(JSON.parse(((guest.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).user_json).toMatchObject({ email: "ada@example.com", role: "student" });
+    expect(JSON.parse(((guest.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).user_json).toMatchObject({ email: "ada@example.com" });
 
     const member = reply(201, { id: "s1" });
     await submitRegistration(config, { formId: "f", data: [], guest: details }, { fetch: member, token: "tok" });
     expect(JSON.parse(((member.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).user_json).toBeUndefined();
   });
 
-  it("reads the form and products from the suite", async () => {
+  it("reads the form and the catalog from the suite, with a code when given", async () => {
     const f = reply(200, { id: "f", schema: [] });
     await getRegistrationForm(config, "f", { fetch: f });
     expect((f.mock.calls[0] as unknown as [string])[0]).toBe("https://suite.test/api/form?id=f&org_id=org-1");
+    const c = reply(200, catalog());
+    await getCatalog(config, undefined, { fetch: c });
+    expect((c.mock.calls[0] as unknown as [string])[0]).toBe("https://suite.test/api/registration/catalog?org_id=org-1");
+    await getCatalog(config, " SPEAK ", { fetch: c });
+    expect((c.mock.calls[1] as unknown as [string])[0]).toBe("https://suite.test/api/registration/catalog?org_id=org-1&code=SPEAK");
   });
 });

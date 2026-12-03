@@ -7,9 +7,6 @@
 
 import type { PublicForm } from "../forms/types";
 
-export type RegistrationRole = "student" | "postdoctorial" | "professional";
-export const REGISTRATION_ROLES: RegistrationRole[] = ["student", "postdoctorial", "professional"];
-
 /** Answers to a person field. */
 export type PersonValue = {
   fname: string;
@@ -45,36 +42,7 @@ export type FormField = (
 /** Kept under its old name for registration code; see `core/forms/types`. */
 export type RegistrationFormSchema = PublicForm;
 
-/** A product on the org's Stripe account, as `GET /api/stripe/registration-product` returns it. */
-export type SuiteProduct = {
-  id: string;
-  name: string;
-  active: boolean;
-  metadata: Record<string, string>;
-  default_price: { id: string; unit_amount: number | null; currency: string } | string | null;
-};
-
-export type RegistrationWindow = { startDate: string | null; endDate: string | null; windowOpen: boolean };
-
-export type RegistrationProducts = {
-  products: SuiteProduct[];
-  registration: RegistrationWindow;
-  stripeAccount?: string;
-  publishableKey?: string | null;
-  subscriptionActive?: boolean;
-  configError?: "no_account" | "stripe_unavailable";
-};
-
-/** One thing a person can pay for. */
-export type PriceOption = {
-  priceId: string;
-  role: RegistrationRole;
-  label: string;
-  /** Minor units */
-  amount: number;
-  /** e.g. "$250.00" */
-  price: string;
-};
+export type { Catalog, CatalogAddon, CatalogOffer, CatalogTier, RegistrationWindow, Selection } from "./catalog";
 
 /** Who is registering. Members' profile is prefilled from their member row. */
 export type Details = {
@@ -82,15 +50,24 @@ export type Details = {
   lname: string;
   email: string;
   institution: string;
-  role: RegistrationRole | "";
 };
 
-/** What the signed-in person is to this org (the suite's `my_membership` function). */
+export type RegistrationStatus = "paid" | "pending" | "failed" | "refunded" | "partially_refunded" | "comp";
+
+/**
+ * What the signed-in person is to this org (the suite's `my_membership` function): permission, and this
+ * conference's registration (tier, state, add-ons). Read these; never work out "paid" from dates.
+ */
 export type Membership = {
-  role: string;
-  fees_paid_at: string | null;
+  /** admin | member: a permission, not what someone registered as */
+  access: "admin" | "member";
   paid_this_cycle: boolean;
   registration_open: boolean;
+  registration_id: string | null;
+  tier_id: string | null;
+  tier_name: string | null;
+  registration_status: RegistrationStatus | null;
+  addons: { addonId: string; name: string; quantity: number }[];
 };
 
 export type CheckoutStatus = {

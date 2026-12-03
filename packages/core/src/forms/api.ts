@@ -58,7 +58,6 @@ export async function submitForm(
                 lname: guest.lname,
                 email: guest.email,
                 institution: guest.institution,
-                role: guest.role,
               },
             }
           : {}),
