@@ -27,5 +27,5 @@ box is checked.
       were scrubbed from all 13 commits before they were brought in. Author emails were rewritten to the GitHub noreply address on 2026-12-03 (#37).
 - [x] Dependency license audit in CI (`yarn licenses`: 19 production packages, all allowed). Still to check: copied code and fonts
 - [ ] Contract test against the suite; `openapi/` published under the same license
-- [ ] Changesets and the release workflow working end to end on a prerelease
+- [ ] Changesets and the release workflow working end to end on a prerelease: workflow, publish script and docs are written (docs/releasing.md); needs the owner's first-time npm setup and a first run
 - [ ] Cross-browser axe in CI (Chrome, Firefox, WebKit): harness built (docs/testing.md); tick when the three jobs are green on `main`

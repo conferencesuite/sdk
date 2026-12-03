@@ -1,6 +1,6 @@
 # Support policy
 
-*Draft: to be finalized with the first release.*
+*Draft: to be finalized with the first release (0.1.0).*
 
 ## Versions
 
@@ -18,6 +18,14 @@ The SDK talks to the Conference Suite API described by `openapi/openapi.json`.
 - The suite adds fields and codes without a version bump. The SDK ignores fields it doesn't know and
   treats an unknown error `code` as a generic failure with the server's `message`.
 - A release is published only after the contract test passes against the current suite.
+
+### Which suite API each release works with
+
+| SDK | Suite API contract | Notes |
+|---|---|---|
+| `0.1.x` | the suite as of **2026-12-03**: registration is tiers and add-ons (`GET /api/registration/catalog`, checkout by `tier_offer_id`, `addons` and `code`, the guards `sold_out`, `offer_closed`, `invalid_code`, `not_eligible`, `addon_requires_registration`, `addon_limit`), no roles, `my_membership` with `access`, `paid_this_cycle` and `ever_registered`; guest accounts and the email check (`GET /api/auth/[org_id]`, `PUT /api/auth`); public forms; the schedule | Not compatible with a suite from before the tiers contract (it still has roles). |
+
+Each release adds a row here (or extends the range) when it changes the contract it targets.
 
 ## What isn't supported
 

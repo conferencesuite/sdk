@@ -1,0 +1,48 @@
+name: Release
+
+# Runs only after CI has passed on a push to main (unit tests, types, build, licences, and the browser tests in
+# Chromium, Firefox and WebKit), so a release is always a commit that passed everything.
+#   - With pending changesets: opens or updates the "Version packages" pull request.
+#   - After that pull request is merged: publishes the new versions to npm with provenance, tags them and
+#     creates the GitHub releases.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    name: version or publish
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # tags, GitHub releases, the version branch
+      pull-requests: write # the "Version packages" pull request
+      id-token: write # npm provenance and trusted publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          cache: yarn
+      - run: yarn install --immutable
+      - uses: changesets/action@v2.1.2
+        with:
+          version-script: yarn version-packages
+          publish-script: yarn release
+          pr-title: "Version packages"
+          commit-message: "Version packages"
+          create-github-releases: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+        # No NPM_TOKEN: npm trusted publishing (each package lists this repository and release.yml as its
+        # publisher). A token would only be a fallback; see docs/releasing.md.

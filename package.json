@@ -14,11 +14,12 @@
     "licenses": "node scripts/check-licenses.mjs",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "yarn build && changeset publish",
+    "release": "yarn build && node scripts/publish.mjs && changeset tag",
     "treeshake": "node scripts/check-treeshake.mjs",
     "build:example": "yarn workspace @conferencesuite/example-next build",
     "test:e2e": "playwright test --project=chromium",
-    "test:e2e:cross": "playwright test"
+    "test:e2e:cross": "playwright test",
+    "release:dry-run": "yarn build && DRY_RUN=1 node scripts/publish.mjs"
   },
   "devDependencies": {
     "@ark-ui/react": "^5.40.0",
