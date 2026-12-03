@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(yarn test)",
+      "Bash(yarn lint)",
+      "Bash(yarn typecheck)",
+      "Bash(yarn licenses)",
+      "Bash(yarn treeshake)",
+      "Bash(gh project item-list *)",
+      "Bash(gh project list *)"
+    ]
+  }
+}
