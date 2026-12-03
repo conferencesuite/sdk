@@ -1,0 +1,43 @@
+{
+  "name": "@conferencesuite/next",
+  "version": "0.0.0",
+  "description": "Next.js helpers for the Conference Suite SDK: session refresh in the proxy and a server-side Supabase client.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/conferencesuite/sdk.git"
+  },
+  "bugs": "https://github.com/conferencesuite/sdk/issues",
+  "homepage": "https://github.com/conferencesuite/sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "prepack": "cp ../../LICENSE ../../NOTICE .",
+    "postpack": "rm -f LICENSE NOTICE"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@conferencesuite/core": "workspace:^",
+    "@supabase/ssr": "0.12.7"
+  },
+  "peerDependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "next": "^15 || ^16"
+  }
+}

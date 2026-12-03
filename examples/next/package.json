@@ -13,9 +13,11 @@
   "dependencies": {
     "@ark-ui/react": "^5.40.0",
     "@conferencesuite/core": "workspace:^",
+    "@conferencesuite/next": "workspace:^",
     "@conferencesuite/react": "workspace:^",
     "@conferencesuite/ui": "workspace:^",
     "@stripe/stripe-js": "5.2.0",
+    "@supabase/supabase-js": "2.119.2",
     "@tailwindcss/postcss": "^4.3.5",
     "daisyui": "^5.7.50",
     "lucide-react": "^1.70.0",
