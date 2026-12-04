@@ -41,39 +41,51 @@ jobs:
       - name: The published API spec has nothing administrative
         run: yarn openapi:check
 
+  # The Playwright image tag must match the installed Playwright exactly, so it is read from yarn.lock here
+  # (a bump in yarn.lock changes the image with it; nothing to keep in sync by hand).
+  playwright-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        run: |
+          version=$(awk '/^"@playwright\/test@/{f=1} f && /version:/{print $2; exit}' yarn.lock | tr -d '"')
+          test -n "$version" || { echo "no @playwright/test version in yarn.lock" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   # The example site (examples/next) on the built packages, against a mocked suite: axe, keyboard and
   # flow tests in each engine. A long-lived test suite later replaces the mocks for contract and end-to-end runs.
+  #
+  # Runs inside Playwright's own image: the three browsers and their system libraries are already in it, so
+  # there is no `playwright install` and no apt (installing the libraries with apt took 13 minutes on a slow
+  # runner image, and apt can't be cached like the browsers can). --ipc=host stops Chromium and Firefox
+  # crashing on the container's small shared memory.
   browsers:
     name: browser tests (${{ matrix.browser }})
+    needs: playwright-version
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright-version.outputs.version }}-noble
+      options: --ipc=host
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
+      # The image's own Node has no corepack and a classic yarn in the way: take Node from setup-node (which
+      # bundles corepack), enable corepack, then let setup-node set up the Yarn cache (it needs Yarn 4 by then).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - run: corepack enable
       - uses: actions/setup-node@v7
         with:
+          node-version: 24
           cache: yarn
       - run: yarn install --immutable
-      # Browsers are the bulky part: cache them per Playwright version and engine. System libraries are not
-      # part of the cache, so a hit still installs those (small); a miss downloads the browser too.
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(yarn playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - name: Cache the browser
-        id: browser-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ steps.playwright.outputs.version }}
-      - name: Download the browser and its system libraries
-        if: steps.browser-cache.outputs.cache-hit != 'true'
-        run: yarn playwright install --with-deps ${{ matrix.browser }}
-      - name: System libraries for the cached browser
-        if: steps.browser-cache.outputs.cache-hit == 'true'
-        run: yarn playwright install-deps ${{ matrix.browser }}
       # Next's build cache (compiled output) speeds up the example's build between runs
       - name: Cache the example's build
         uses: actions/cache@v6
@@ -86,6 +98,11 @@ jobs:
         run: yarn playwright test --project=${{ matrix.browser }}
         env:
           CI: "true"
+          PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          # Firefox refuses to start when $HOME (/github/home inside the container) is not owned by the current
+          # user (root); Playwright's own message prescribes HOME=/root. Corepack keeps the Yarn it already fetched.
+          HOME: /root
+          COREPACK_HOME: /github/home/.cache/node/corepack
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

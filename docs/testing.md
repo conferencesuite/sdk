@@ -16,6 +16,11 @@ The suite and Supabase are **mocked per spec** (`page.route`, shared CORS helper
 here needs the private suite, a database or a Stripe key. CI runs one job per engine (`.github/workflows/ci.yml`) and
 uploads the Playwright report when a spec fails.
 
+CI runs the browser jobs inside Playwright's own container image (`mcr.microsoft.com/playwright:v<version>-noble`), so the
+browsers and their system libraries are already there: no `playwright install`, no apt. The tag is read from `yarn.lock`
+by the `playwright-version` job, so a Playwright bump changes the image with it. Locally, `yarn playwright install` is as
+before. If a job ever fails with "Executable doesn't exist", the image tag and the installed Playwright disagree.
+
 Rules for specs:
 - Every flow runs axe (WCAG 2.0/2.1 A and AA) on each step, plus a keyboard path. A component is not done until both pass.
 - Reduced motion is on in the tests, and the example site honours it, so contrast is never sampled mid-transition.
