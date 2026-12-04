@@ -1,5 +1,18 @@
 # @conferencesuite/ui
 
+## 0.3.0
+
+### Minor Changes
+
+- 66fd0b5: File fields on public forms. `ProposalForm` now renders a form's `dropzone` fields instead of linking to the suite: the file is checked with the suite when picked (`checkUploads`), stored after the answers are saved and registered (`uploadFiles`), and every limit and message comes from the suite. Signed-out people on a members-only form see "Sign in to attach files". `useSuiteForm` gains `checkFiles`, and `submit` takes the files and reports which were saved. Only a payment field still opens the form on the suite.
+
+### Patch Changes
+
+- 7ab4ee0: The schedule's loading state reserves most of a screen, so the page below no longer jumps when the schedule arrives (Lighthouse layout shift 0.67 on desktop).
+- Updated dependencies [66fd0b5]
+  - @conferencesuite/core@0.3.0
+  - @conferencesuite/react@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
