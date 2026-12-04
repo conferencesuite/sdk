@@ -1,8 +1,22 @@
 name: CI
+# Docs-only changes skip CI. Not `.changeset/*.md`: a changeset must run CI on main, because the release
+# workflow only starts after CI succeeds there. Root `*.md` does not match files in subfolders.
 on:
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "packages/*/README.md"
+      - "LICENSE"
+      - "NOTICE"
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "packages/*/README.md"
+      - "LICENSE"
+      - "NOTICE"
 
 permissions:
   contents: read
