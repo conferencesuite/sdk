@@ -5,42 +5,55 @@ import { type Deps, call } from "./api";
 
 /**
  * File fields (`dropzone`) on a public form. The suite owns every rule (who may
- * upload, how large a file may be, how much room the org has left); this module
- * only asks and reports what it answered.
+ * upload, how large a file may be, how much room the org has left) and the storage
+ * behind it; this module only asks and reports what it answered. It holds no limit,
+ * no bucket name and no storage client, so the suite can change where files live
+ * without a client changing.
  *
  * Protocol, in order:
  *  1. `POST /api/form/upload/check` with the file names and sizes: which fit.
  *  2. `PATCH /api/form` (the submission): a file field's value is its slot number
  *     (its position among the form's file fields, from 0), or "" when no file.
- *  3. The browser uploads each file to the `submissions` storage bucket at
- *     `<org_id>/<submission_id>/<slot>` with the member's (or the anonymous) session.
- *  4. `PATCH /api/form/upload` registers the stored paths; the suite checks them again
- *     and removes any file that breaks a limit.
+ *  3. `POST /api/form/upload/sign` asks for one short-lived upload URL per file; the browser
+ *     `PUT`s the bytes to that URL with exactly the headers returned (no session, no auth header:
+ *     the URL carries the signature).
+ *  4. `PATCH /api/form/upload` registers the stored files at `<org_id>/<submission_id>/<slot>`;
+ *     the suite checks them again and removes any file that breaks a limit.
+ *
+ * `formId` below is the form's id (what `getPublicForm` returned), not a short name: the suite's
+ * upload endpoints take the id.
  */
-
-/** The bucket the suite keeps submission files in. */
-const BUCKET = "submissions";
 
 export type FileCheck = { name: string; ok: boolean; reason?: string; message?: string };
 
-/** The slice of a Supabase client used here (`supabase.storage` satisfies it). */
-export type StorageLike = {
-  from(bucket: string): {
-    upload(
-      path: string,
-      body: Blob,
-      options: { upsert: boolean },
-    ): PromiseLike<{ data: { path: string } | null; error: { message: string } | null }>;
-  };
-};
+/** Where and how to send one file: the suite's signed answer for a slot. */
+export type UploadTarget = { url: string; method: string; headers: Record<string, string> };
+
+/** How `uploadFiles` sends a file. The default is `putFile` (XMLHttpRequest, so progress is real). */
+export type PutFile = (input: UploadTarget & { body: Blob; onProgress?: (loaded: number, total: number) => void }) => Promise<void>;
 
 export type UploadItem = { slot: number; file: Blob & { name?: string } };
+
+/** Progress across all files of one submission. Bytes are the files' own sizes. */
+export type UploadProgress = { filesDone: number; filesTotal: number; loaded: number; total: number };
 
 export type UploadOutcome = {
   /** Slots the suite accepted */
   saved: number[];
-  /** Slots that did not make it, with the reason to show */
-  failed: { slot: number; message: string }[];
+  /** Slots that did not make it, with the reason to show. Call `uploadFiles` again with just these to retry. */
+  failed: { slot: number; message: string; reason?: string }[];
+};
+
+/** One slot of the suite's answer to `POST /api/form/upload/sign`. */
+export type SignedUpload = {
+  slot: number;
+  ok: boolean;
+  url?: string;
+  method?: string;
+  headers?: Record<string, string>;
+  expires_in?: number;
+  reason?: string;
+  message?: string;
 };
 
 /** A file field's slot: its position among the form's file fields, in schema order. */
@@ -61,6 +74,17 @@ export function validateFiles(fields: FormField[], picked: ReadonlySet<string>):
   const errors: Record<string, string> = {};
   for (const f of fields) if (f.type === "dropzone" && f.required && !picked.has(f.id)) errors[f.id] = "Attach a file.";
   return errors;
+}
+
+/** The two refusals every upload endpoint can give, as typed errors; anything else passes through. */
+function uploadError(e: unknown): unknown {
+  if (e instanceof SuiteError && (e.status === 401 || e.status === 403)) {
+    return new SuiteError("Sign in to attach files.", "sign_in_to_upload", e.status);
+  }
+  if (e instanceof SuiteError && e.status === 402) {
+    return new SuiteError("File uploads are closed for this form right now.", "uploads_closed", 402);
+  }
+  return e;
 }
 
 /**
@@ -84,42 +108,146 @@ export async function checkUploads(
       },
       deps,
     );
-    return ((await res.json()) as { results: FileCheck[] }).results;
+    const body = (await res.json()) as { results?: FileCheck[]; files?: FileCheck[] };
+    return body.results ?? body.files ?? [];
   } catch (e) {
-    if (e instanceof SuiteError && (e.status === 401 || e.status === 403)) {
-      throw new SuiteError("Sign in to attach files.", "sign_in_to_upload", e.status);
-    }
-    if (e instanceof SuiteError && e.status === 402) {
-      throw new SuiteError("File uploads are closed for this form right now.", "uploads_closed", 402);
-    }
-    throw e;
+    throw uploadError(e);
   }
 }
 
 /**
+ * `POST /api/form/upload/sign`: one signed upload URL per file, for a submission that was just saved. A file the
+ * suite will not take comes back `ok: false` with its own reason and words. Throws `SuiteError` with code
+ * `sign_in_to_upload`, `uploads_closed`, or `network`.
+ */
+export async function signUploads(
+  config: ResolvedConfig,
+  input: { formId: string; submissionId: string; files: { slot: number; name: string; size: number; contentType?: string }[] },
+  deps: Deps = {},
+): Promise<SignedUpload[]> {
+  try {
+    const res = await call(
+      `${config.suiteUrl}/api/form/upload/sign`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          form_id: input.formId,
+          submission_id: input.submissionId,
+          files: input.files.map((f) => ({ slot: f.slot, name: f.name, size: f.size, ...(f.contentType ? { content_type: f.contentType } : {}) })),
+        }),
+      },
+      deps,
+    );
+    return ((await res.json()) as { uploads?: SignedUpload[] }).uploads ?? [];
+  } catch (e) {
+    throw uploadError(e);
+  }
+}
+
+/**
+ * The default `PutFile`: XMLHttpRequest, the only browser API with upload progress (`fetch` where there is none).
+ * Sends exactly the method and headers the suite signed, and nothing else (no session, no auth header).
+ */
+export const putFile: PutFile = ({ url, method, headers, body, onProgress }) => {
+  if (typeof XMLHttpRequest === "undefined") {
+    return fetch(url, { method, headers, body }).then(
+      (res) => {
+        if (!res.ok) throw new SuiteError("The file server refused the file.", "storage_failed", res.status);
+        onProgress?.(body.size, body.size);
+      },
+      () => {
+        throw new SuiteError("We could not reach the file server.", "network");
+      },
+    );
+  }
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(e.loaded, e.total);
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress?.(body.size, body.size);
+        resolve();
+      } else reject(new SuiteError("The file server refused the file.", "storage_failed", xhr.status));
+    };
+    xhr.onerror = () => reject(new SuiteError("We could not reach the file server.", "network"));
+    xhr.onabort = () => reject(new SuiteError("The upload was cancelled.", "network"));
+    xhr.send(body);
+  });
+};
+
+/**
  * Store the files of a submission that was just saved, then register them. Never throws for a single
  * file: every slot ends in `saved` or `failed`, so the caller can say exactly what happened (the
- * answers are already saved by then).
+ * answers are already saved by then). Call it again with only the failed items to try those again.
  */
 export async function uploadFiles(
   config: ResolvedConfig,
-  input: { orgId: string; submissionId: string; items: UploadItem[]; onProgress?: (done: number, total: number) => void },
-  deps: Deps & { storage: StorageLike },
+  input: { orgId: string; formId: string; submissionId: string; items: UploadItem[]; onProgress?: (p: UploadProgress) => void },
+  deps: Deps & { put?: PutFile } = {},
 ): Promise<UploadOutcome> {
-  const { orgId, submissionId, items, onProgress } = input;
+  const { orgId, formId, submissionId, items, onProgress } = input;
   const failed: UploadOutcome["failed"] = [];
+
+  let answers: SignedUpload[];
+  try {
+    answers = await signUploads(
+      config,
+      {
+        formId,
+        submissionId,
+        files: items.map(({ slot, file }) => ({ slot, name: file.name ?? `File ${slot + 1}`, size: file.size, contentType: file.type || undefined })),
+      },
+      deps,
+    );
+  } catch (e) {
+    const message = e instanceof SuiteError ? e.message : "We could not prepare your files.";
+    return { saved: [], failed: items.map(({ slot }) => ({ slot, message, reason: e instanceof SuiteError ? e.code : undefined })) };
+  }
+
+  const put = deps.put ?? putFile;
+  const bySlot = new Map(answers.map((a) => [a.slot, a]));
+  const sendable: { slot: number; file: Blob; target: UploadTarget }[] = [];
+  for (const { slot, file } of items) {
+    const a = bySlot.get(slot);
+    if (a?.ok && a.url) sendable.push({ slot, file, target: { url: a.url, method: a.method ?? "PUT", headers: a.headers ?? {} } });
+    else failed.push({ slot, message: a?.message || "The suite did not accept this file.", reason: a?.reason ?? "not_signed" });
+  }
+
+  const total = sendable.reduce((n, s) => n + s.file.size, 0);
+  const loadedBy = new Map<number, number>();
+  let filesDone = 0;
+  const report = () => onProgress?.({ filesDone, filesTotal: sendable.length, loaded: [...loadedBy.values()].reduce((a, b) => a + b, 0), total });
+  if (sendable.length) report();
+
   const stored: { slot: number; path: string }[] = [];
-  let done = 0;
   await Promise.all(
-    items.map(async ({ slot, file }) => {
+    sendable.map(async ({ slot, file, target }) => {
       try {
-        const { data, error } = await deps.storage.from(BUCKET).upload(`${orgId}/${submissionId}/${slot}`, file, { upsert: true });
-        if (error || !data) failed.push({ slot, message: error?.message || "The upload did not finish." });
-        else stored.push({ slot, path: data.path });
-      } catch {
-        failed.push({ slot, message: "We could not reach the file server." });
+        await put({
+          ...target,
+          body: file,
+          onProgress: (loaded, size) => {
+            loadedBy.set(slot, size ? Math.min(file.size, Math.round((loaded / size) * file.size)) : 0);
+            report();
+          },
+        });
+        loadedBy.set(slot, file.size);
+        stored.push({ slot, path: `${orgId}/${submissionId}/${slot}` });
+      } catch (e) {
+        const refused = e instanceof SuiteError && e.code === "storage_failed";
+        failed.push({
+          slot,
+          message: refused ? "The file server did not accept this file. Try again." : "We could not reach the file server. Try again.",
+          reason: "upload_failed",
+        });
       }
-      onProgress?.(++done, items.length);
+      filesDone++;
+      report();
     }),
   );
   if (stored.length === 0) return { saved: [], failed };
@@ -141,11 +269,11 @@ export async function uploadFiles(
     const saved: number[] = [];
     for (const { slot, path } of stored) {
       if (body.uploads ? body.uploads[slot] === path : !reasons.has(slot)) saved.push(slot);
-      else failed.push({ slot, message: reasons.get(slot) ?? generic });
+      else failed.push({ slot, message: reasons.get(slot) ?? generic, reason: "rejected" });
     }
     return { saved, failed };
   } catch (e) {
     const message = e instanceof SuiteError ? e.message : "We could not save your files.";
-    return { saved: [], failed: [...failed, ...stored.map(({ slot }) => ({ slot, message }))] };
+    return { saved: [], failed: [...failed, ...stored.map(({ slot }) => ({ slot, message, reason: "register_failed" }))] };
   }
 }

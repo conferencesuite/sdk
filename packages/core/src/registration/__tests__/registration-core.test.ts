@@ -220,6 +220,9 @@ describe("api", () => {
     const f = reply(200, { id: "f", schema: [] });
     await getRegistrationForm(config, "f", { fetch: f });
     expect((f.mock.calls[0] as unknown as [string])[0]).toBe("https://suite.test/api/form?id=f&org_id=org-1");
+    // A short name goes in the same query, and is encoded
+    await getRegistrationForm(config, "spring-2027", { fetch: f });
+    expect((f.mock.calls[1] as unknown as [string])[0]).toBe("https://suite.test/api/form?id=spring-2027&org_id=org-1");
     const c = reply(200, catalog());
     await getCatalog(config, undefined, { fetch: c });
     expect((c.mock.calls[0] as unknown as [string])[0]).toBe("https://suite.test/api/registration/catalog?org_id=org-1");

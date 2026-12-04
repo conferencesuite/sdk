@@ -20,13 +20,18 @@ export async function call(url: string, init: RequestInit, deps: Deps): Promise<
   return res;
 }
 
-/** `GET /api/form?id&org_id`: the public form's fields (no member data). */
+/**
+ * `GET /api/form?id&org_id`: the public form's fields (no member data). `form` is the form's id (UUID) or its
+ * short name; the suite resolves a short name (current or an old one) inside the org. Keep the returned `id`
+ * and use it from here on, so a later rename cannot break an open page.
+ */
 export async function getPublicForm(
   config: ResolvedConfig,
-  formId: string,
+  form: string,
   deps: Deps = {},
 ): Promise<PublicForm> {
-  const res = await call(`${config.suiteUrl}/api/form?id=${formId}&org_id=${config.orgId}`, {}, deps);
+  const qs = new URLSearchParams({ id: form, org_id: config.orgId });
+  const res = await call(`${config.suiteUrl}/api/form?${qs}`, {}, deps);
   return (await res.json()) as PublicForm;
 }
 
@@ -34,6 +39,7 @@ export async function getPublicForm(
 export async function submitForm(
   config: ResolvedConfig,
   input: {
+    /** The form's id or short name (the suite resolves a short name with `org_id`, which is always sent) */
     formId: string;
     data: { id: string; title: string; value: unknown }[];
     /** Omit when signed in */

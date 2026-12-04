@@ -68,12 +68,17 @@ export function PaymentStatus({
         }
         if (status.payment_status !== "paid") return void setView({ kind: "unpaid", status });
 
-        const formId = config.registrationFormId;
-        const draft = formId ? actions.drafts.load(formId) : null;
-        if (!formId || !draft) return void setView({ kind: "done", email: status.customer_email, saved: false });
+        const formRef = config.registrationFormId;
+        if (!formRef) return void setView({ kind: "done", email: status.customer_email, saved: false });
+        // The draft is stored under the form's id (what the form page was given back), and the config may
+        // hold a short name: resolve it the same way first, then use the id from here on
+        const resolved = await resolveOrg(config);
+        const form = await getRegistrationForm(resolved, formRef);
+        const formId = form.id;
+        const draft = actions.drafts.load(formId);
+        if (!draft) return void setView({ kind: "done", email: status.customer_email, saved: false });
 
         setView({ kind: "saving" });
-        const form = await getRegistrationForm(await resolveOrg(config), formId);
         const fields = form.schema ?? [];
         const paymentField = fields.find((f) => f.type === "payment");
         await actions.submit({

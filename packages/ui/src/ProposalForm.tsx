@@ -16,11 +16,18 @@ import {
 } from "@conferencesuite/core/registration/validation";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
-import { dropzoneSlots, fileSubmissionData, validateFiles } from "@conferencesuite/core/forms/upload";
+import { type UploadProgress, dropzoneSlots, fileSubmissionData, validateFiles } from "@conferencesuite/core/forms/upload";
 import { useSuiteForm } from "@conferencesuite/react/useProposalForm";
 import { ui } from "./classes";
 import { FieldInput } from "./fields";
 import { FileField } from "./FileField";
+
+type FailedFile = { slot: number; title: string; message: string; file: File };
+
+/** Said aloud every quarter, not on every byte: a live region that chatters is worse than none. */
+const progressText = (p: UploadProgress) =>
+  p.filesDone >= p.filesTotal ? "Saving your files…" : `Uploading files: ${p.filesDone} of ${p.filesTotal} done, ${Math.floor((p.loaded / (p.total || 1)) * 4) * 25}%`;
+const progressPercent = (p: UploadProgress) => Math.round((p.loaded / (p.total || 1)) * 100);
 
 const EMPTY: Details = {
   fname: "",
@@ -108,13 +115,24 @@ function Filled({
   });
   const [files, setFiles] = useState<Record<string, File | null>>({});
   const [progress, setProgress] = useState<string>();
-  const [fileProblems, setFileProblems] = useState<string[]>([]);
+  const [bar, setBar] = useState(0);
+  // Files the suite or the file server turned away after the answers were saved, kept so they can be sent again
+  const [failedFiles, setFailedFiles] = useState<FailedFile[]>([]);
+  const [submissionId, setSubmissionId] = useState<string>();
+  const [retrying, setRetrying] = useState(false);
+  const [retryNote, setRetryNote] = useState("");
+  const retryRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [hasAccount, setHasAccount] = useState(false);
   const [done, setDone] = useState(0);
   const dropzones = useMemo(() => fields.filter((f) => f.type === "dropzone"), [fields]);
   const summaryRef = useRef<HTMLDivElement>(null);
+  // Focus the error summary once it is in the page (a timer can fire before React has rendered it)
+  const [summaryFocus, setSummaryFocus] = useState(0);
+  useEffect(() => {
+    if (summaryFocus) summaryRef.current?.focus();
+  }, [summaryFocus]);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const uid = useId();
 
@@ -150,6 +168,32 @@ function Filled({
 
   const picked = () => new Set(Object.keys(files).filter((k) => files[k]));
 
+  function reportProgress(p: UploadProgress) {
+    setProgress(progressText(p));
+    setBar(progressPercent(p));
+  }
+
+  async function retryFiles() {
+    if (!submissionId) return;
+    const titles = new Map(failedFiles.map((f) => [f.slot, f.title]));
+    setRetrying(true);
+    setRetryNote("");
+    try {
+      const outcome = await form.retryFiles(submissionId, failedFiles.map(({ slot, file }) => ({ slot, file })), reportProgress);
+      const byslot = new Map(failedFiles.map((f) => [f.slot, f.file]));
+      const still = outcome.failed.flatMap((f) => {
+        const file = byslot.get(f.slot);
+        return file ? [{ slot: f.slot, title: titles.get(f.slot) ?? "A file", message: f.message, file }] : [];
+      });
+      setFailedFiles(still);
+      setRetryNote(still.length === 0 ? "Your files are attached." : "");
+      requestAnimationFrame(() => (still.length === 0 ? doneRef.current : retryRef.current)?.focus());
+    } finally {
+      setProgress(undefined);
+      setRetrying(false);
+    }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const account = await lookupEmail();
@@ -161,7 +205,7 @@ function Filled({
     if (account) found.details.email = "That email already has an account. Sign in to continue.";
     setErrors(found);
     if ([...Object.values(found.details), ...Object.values(found.values)].length > 0) {
-      requestAnimationFrame(() => summaryRef.current?.focus());
+      setSummaryFocus((n) => n + 1);
       return;
     }
     setBusy(true);
@@ -173,9 +217,17 @@ function Filled({
       const result = await form.submit(
         [...buildSubmissionData(fields, values), ...fileSubmissionData(fields, picked())],
         signedIn ? undefined : details,
-        items.length ? { items, onProgress: (n, total) => setProgress(n < total ? `Uploading files: ${n} of ${total} done` : undefined) } : undefined,
+        items.length ? { items, onProgress: reportProgress } : undefined,
       );
-      setFileProblems((result.uploads?.failed ?? []).map((f) => `${titleOf(f.slot)}: ${f.message}`));
+      const byslot = new Map(items.map((i) => [i.slot, i.file]));
+      setFailedFiles(
+        (result.uploads?.failed ?? []).flatMap((f) => {
+          const file = byslot.get(f.slot);
+          return file ? [{ slot: f.slot, title: titleOf(f.slot), message: f.message, file }] : [];
+        }),
+      );
+      setSubmissionId(result.id);
+      setRetryNote("");
       setValues({});
       setFiles({});
       setErrors({ details: {}, values: {} });
@@ -199,18 +251,27 @@ function Filled({
           <h2 ref={doneRef} tabIndex={-1} className="text-2xl outline-none">
             We received your submission
           </h2>
-          {fileProblems.length > 0 && (
+          {failedFiles.length > 0 && (
             <div role="alert" className={ui.statusError}>
               <div>
                 <p className="font-semibold">Your answers are saved, but some files could not be attached:</p>
                 <ul className="list-disc pl-5">
-                  {fileProblems.map((m) => (
-                    <li key={m}>{m}</li>
+                  {failedFiles.map((f) => (
+                    <li key={f.slot}>
+                      {f.title}: {f.message}
+                    </li>
                   ))}
                 </ul>
+                <button ref={retryRef} type="button" className="btn btn-sm btn-primary mt-2" onClick={retryFiles} disabled={retrying}>
+                  {retrying && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
+                  Try these files again
+                </button>
               </div>
             </div>
           )}
+          <p role="status" aria-live="polite" className="text-sm">
+            {retrying ? (progress ?? "Sending your files…") : retryNote}
+          </p>
           <p>
             {signedIn
               ? "It is saved to your account, and we emailed you a confirmation."
@@ -218,7 +279,14 @@ function Filled({
           </p>
           {allowMultiple && (
             <div>
-              <button type="button" className="btn btn-primary" onClick={() => setDone(0)}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setFailedFiles([]);
+                  setDone(0);
+                }}
+              >
                 Submit another
               </button>
             </div>
@@ -331,6 +399,7 @@ function Filled({
               <FieldInput key={f.id} field={f} value={values[f.id]} error={errors.values[f.id]} onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))} />
             ),
           )}
+        {busy && progress && <progress className={ui.progress} value={bar} max={100} aria-hidden="true" />}
         {failure && (
           <p role="alert" className={ui.statusError}>
             {failure}
