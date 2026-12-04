@@ -1,6 +1,6 @@
 {
   "name": "@conferencesuite/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Plain TypeScript client for the Conference Suite API: auth, registration, forms and schedule logic.",
   "license": "Apache-2.0",
   "type": "module",
