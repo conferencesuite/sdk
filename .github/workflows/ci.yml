@@ -98,8 +98,11 @@ jobs:
         run: yarn playwright test --project=${{ matrix.browser }}
         env:
           CI: "true"
-          # A runner-wide HOME inside the container can differ from where the image keeps its browsers
           PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
+          # Firefox refuses to start when $HOME (/github/home inside the container) is not owned by the current
+          # user (root); Playwright's own message prescribes HOME=/root. Corepack keeps the Yarn it already fetched.
+          HOME: /root
+          COREPACK_HOME: /github/home/.cache/node/corepack
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
