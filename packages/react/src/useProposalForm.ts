@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPublicForm, submitForm } from "@conferencesuite/core/forms/api";
 import type { PublicForm } from "@conferencesuite/core/forms/types";
+import { type FileCheck, type UploadItem, type UploadOutcome, checkUploads, uploadFiles } from "@conferencesuite/core/forms/upload";
 import { resolveOrg } from "@conferencesuite/core/org";
 import { registrationMessage } from "@conferencesuite/core/registration/errors";
 import { getProfile } from "@conferencesuite/core/registration/member";
@@ -66,13 +67,35 @@ export function useSuiteForm(rawConfig: SuiteConfig, formId: string) {
   }, [ready, userId, userEmail, config]);
 
   const submit = useCallback(
-    async (data: { id: string; title: string; value: unknown }[], guest?: Details) => {
+    async (
+      data: { id: string; title: string; value: unknown }[],
+      guest?: Details,
+      files?: { items: UploadItem[]; onProgress?: (done: number, total: number) => void },
+    ): Promise<{ id?: string; updated_at?: string; uploads?: UploadOutcome }> => {
       const token = await tokenRef.current();
-      return submitForm(await resolveOrg(config), { formId, data, guest }, { token });
+      const resolved = await resolveOrg(config);
+      const saved = await submitForm(resolved, { formId, data, guest }, { token });
+      if (!files?.items.length || !saved.id) return saved;
+      // The answers are saved by now: file trouble is reported, never thrown
+      const uploads = await uploadFiles(
+        resolved,
+        { orgId: resolved.orgId, submissionId: saved.id, items: files.items, onProgress: files.onProgress },
+        { token, storage: supabaseRef.current().storage },
+      );
+      return { ...saved, uploads };
+    },
+    [config, formId],
+  );
+
+  /** Ask the suite whether it will take these files (before anything is submitted). */
+  const checkFiles = useCallback(
+    async (files: { name: string; size: number }[]): Promise<FileCheck[]> => {
+      const token = await tokenRef.current();
+      return checkUploads(await resolveOrg(config), formId, files, { token });
     },
     [config, formId],
   );
 
   const mine = userId && member?.userId === userId ? member : null;
-  return { load, retry: () => setAttempt((n) => n + 1), auth: { user, ready }, profile: mine?.profile ?? null, submit };
+  return { load, retry: () => setAttempt((n) => n + 1), auth: { user, ready }, profile: mine?.profile ?? null, submit, checkFiles };
 }

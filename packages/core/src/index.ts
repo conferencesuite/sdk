@@ -37,6 +37,8 @@ export type { CheckoutStatus, FieldValue, FormField, Membership, PersonValue } f
 // Forms
 export { getPublicForm, submitForm } from "./forms/api";
 export type { PublicForm } from "./forms/types";
+export { checkUploads, uploadFiles } from "./forms/upload";
+export type { FileCheck, UploadItem, UploadOutcome } from "./forms/upload";
 export { buildSubmissionData, validateDetails, validateValues } from "./registration/validation";
 
 // Schedule
