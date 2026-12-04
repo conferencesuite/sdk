@@ -38,11 +38,14 @@ function Notice({ title, children, tone = "info" }: { title: string; children?: 
 export function SchedulePage({ config }: { config: SuiteConfig }) {
   const { load, retry } = useSchedule(config);
   if (load.status === "loading") {
+    // Reserves most of a screen so the page below (the site's footer) doesn't jump when the schedule arrives
     return (
-      <p role="status" aria-live="polite" className="text-center">
-        <span className="loading loading-spinner loading-sm mr-2" aria-hidden="true" />
-        Loading the schedule…
-      </p>
+      <div className="min-h-[80vh]">
+        <p role="status" aria-live="polite" className="text-center">
+          <span className="loading loading-spinner loading-sm mr-2" aria-hidden="true" />
+          Loading the schedule…
+        </p>
+      </div>
     );
   }
   if (load.status === "error") {
