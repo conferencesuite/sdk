@@ -1,0 +1,36 @@
+# Public API
+
+What is covered by semver. Each of `core`, `react` and `ui` has a root entry (`import { ... } from "@conferencesuite/core"`) that exports exactly the names below. A test in each package (`src/__tests__/public-api.test.ts`) fails when the runtime exports drift from this list, and the type exports are checked by `yarn typecheck`.
+
+**Deep imports** (`@conferencesuite/core/registration/catalog`) keep working until 1.0, so existing code does not break, but anything not listed here is **internal**: it can change in any release. Importing a name that is in the index from its deep path is also supported until 1.0.
+
+Adding a name is a minor bump; removing or changing one is a breaking change. Promote an internal name to public when someone has a real need; removing is much harder than adding.
+
+## `@conferencesuite/core`
+
+| Area | Names |
+|---|---|
+| Config, errors | `SuiteConfig`, `SuiteError`, `toSuiteError` |
+| Auth | `createAuthService`, `AuthService`, `SignInResult`, `SignUpResult`, `createSuiteSession`, `SuiteSession`, `checkEmail`, `getOrg`, `OrgPublic`, `linkAccount` |
+| Registration | `getCatalog`, `createFormCheckout`, `getCheckoutStatus`, `getMembership`, `getProfile`, `registrationState`, `RegistrationState`, `formatDay`, `registrationMessage`, `RegistrationCode`, `isAccountExists`; types `Catalog`, `CatalogTier`, `CatalogAddon`, `CatalogOffer`, `Selection`, `RegistrationWindow`, `Membership`, `CheckoutStatus` |
+| Forms | `getPublicForm`, `submitForm`, `PublicForm`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData` |
+| Schedule | `getSchedule`, `getMyAgenda`, `putMyAgenda`, `publicFeedUrl`, `webcalUrl`; types `Schedule`, `ScheduleSession`, `ScheduleRoom`, `ScheduleTrack`, `ScheduleSpeaker`, `ScheduleTheme`, `Filters` |
+| Money, names | `formatMoney`, `toMinor`, `fromMinor`, `CurrencyCode`, `institutionOk`, `nameOk` |
+
+Internal: the auth state machine, cookie handlers and domain resolver, `cookie-domain`, the draft and agenda stores, schedule logic and time helpers, `themeVars`, the zod schemas, the other validation helpers.
+
+## `@conferencesuite/react`
+
+`AuthProvider`, `useAuth`, `AuthApi`, `useRegistration`, `useRegistrationActions`, `useRegistrationState`, `RegistrationData`, `RegistrationLoad`, `useSuiteForm`, `FormLoad`, `useSchedule`, `ScheduleLoad`, `useAgenda`, `SyncState`.
+
+Internal: `useStableConfig`, `useMediaQuery`.
+
+## `@conferencesuite/ui`
+
+`SuiteAuth`, `AuthButton`, `AccountLink`, `AuthDialog`, `AuthNotice`, `RegistrationForm`, `RegistrationCta`, `RegistrationDate`, `RegistrationBadge`, `CatalogPicker`, `CheckoutMount`, `PaymentStatus`, `ProposalForm`, `SchedulePage`, `ScheduleBadge`, `SessionDialog`.
+
+Internal: the class maps (`ui`, `sch`; theming goes through the daisyUI theme for now), `FieldInput`, the schedule views (`GridView`, `AgendaView`, `BookmarkButton`).
+
+## `@conferencesuite/next`
+
+No root entry, on purpose: the proxy must stay out of client bundles, so each piece has its own path. Public: `@conferencesuite/next/proxy` (`createSuiteProxy`, `ProxyOptions`) and `@conferencesuite/next/server` (`createSuiteServerClient`, `getSuiteUser`). Internal: `updateSession`, `isProtected`, `serverCookieDomain`, `resetServerDomainCache`.
