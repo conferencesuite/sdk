@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import { CORS, json } from "./support/mock";
+import { CORS, json, ORG } from "./support/mock";
 
 
 const USER = {
@@ -19,7 +19,7 @@ type Mock = { emailStatus: number; authed?: boolean; signedUpWithSession?: boole
 /** Mocks the suite (/api/auth, /api/org) and Supabase auth; returns the calls that were made. */
 async function mockBackend(page: Page, m: Mock) {
   const calls = { elevate: [] as { headers: Record<string, string>; body: unknown }[], signup: [] as unknown[], reset: 0 };
-  await page.route("**/api/org/**", (r) => json(r, 200, { id: "o", url: "https://example.org", name: "Example", shortName: "Example" }));
+  await page.route("**/api/org/**", (r) => json(r, 200, ORG));
   await page.route("**/api/auth/**", async (r) => {
     const req = r.request();
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: CORS });

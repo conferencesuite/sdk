@@ -10,7 +10,7 @@ Adding a name is a minor bump; removing or changing one is a breaking change. Pr
 
 | Area | Names |
 |---|---|
-| Config, errors | `SuiteConfig`, `SuiteError`, `toSuiteError` |
+| Config, errors | `SuiteConfig` (`org` short name, `suiteUrl`, optional `cookieDomain`, `registrationFormId`), `resolveOrg`, `ResolvedConfig` (what the calls below take; get it from `resolveOrg`, never build one by hand), `SuiteError`, `toSuiteError` |
 | Auth | `createAuthService`, `AuthService`, `SignInResult`, `SignUpResult`, `createSuiteSession`, `SuiteSession`, `checkEmail`, `getOrg`, `OrgPublic`, `linkAccount` |
 | Registration | `getCatalog`, `createFormCheckout`, `getCheckoutStatus`, `getMembership`, `getProfile`, `registrationState`, `RegistrationState`, `formatDay`, `registrationMessage`, `RegistrationCode`, `isAccountExists`; types `Catalog`, `CatalogTier`, `CatalogAddon`, `CatalogOffer`, `Selection`, `RegistrationWindow`, `Membership`, `CheckoutStatus` |
 | Forms | `getPublicForm`, `submitForm`, `PublicForm`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData` |
@@ -21,7 +21,7 @@ Internal: the auth state machine, cookie handlers and domain resolver, `cookie-d
 
 ## `@conferencesuite/react`
 
-`AuthProvider`, `useAuth`, `AuthApi`, `useRegistration`, `useRegistrationActions`, `useRegistrationState`, `RegistrationData`, `RegistrationLoad`, `useSuiteForm`, `FormLoad`, `useSchedule`, `ScheduleLoad`, `useAgenda`, `SyncState`.
+`AuthProvider`, `useAuth`, `AuthApi`, `useOrgConfig`, `OrgConfig`, `useRegistration`, `useRegistrationActions`, `useRegistrationState`, `RegistrationData`, `RegistrationLoad`, `useSuiteForm`, `FormLoad`, `useSchedule`, `ScheduleLoad`, `useAgenda`, `SyncState`.
 
 Internal: `useStableConfig`, `useMediaQuery`.
 

@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import type { SuiteConfig } from "../../types";
+import { resolved } from "../../__tests__/fixtures";
 import {
   type CookieEnv,
   cacheBaseUrl,
@@ -12,7 +12,7 @@ import {
 } from "../cookies";
 import { createAuthService } from "../service";
 
-const config: SuiteConfig = { orgId: "org-1", suiteUrl: "https://suite.test", supabaseUrl: "https://x.supabase.co", supabaseKey: "anon" };
+const config = resolved();
 
 function fakeEnv(over: Partial<{ hostname: string; secure: boolean; cookie: string; storage: Record<string, string> }> = {}) {
   const writes: string[] = [];

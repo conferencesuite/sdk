@@ -7,7 +7,13 @@ The SDK is three packages with a one-way dependency: `core` <- `react` <- `ui`.
 - `@conferencesuite/react` (`packages/react`): hooks over `core`.
 - `@conferencesuite/ui` (`packages/ui`): Tailwind + Ark UI components over the hooks. Themed with `--cs-*` CSS variables.
 - **Config is the site's.** Nothing in the SDK reads `process.env`: the site builds a `SuiteConfig` (see
-  `examples/next/suite.config.ts`) and passes it in.
+  `examples/next/suite.config.ts`) and passes it in. It holds the org's **short name** (`org`) and the suite's address,
+  nothing else that identifies the org: the SDK asks the suite who `org` is (`resolveOrg`, `GET /api/org/by-name/{name}`)
+  and gets the org id and the Supabase connection details back, so neither is written in a site's code. The answer is
+  cached per page load in the browser and for ten minutes on a server; a lookup gives up after five seconds. The browser
+  still sees the Supabase URL and publishable key (it needs them), so this is about not hard-coding them and rotating
+  them in one place, not about secrecy; RLS protects the data. Without the suite, public pages of a Next site still
+  render (no session refresh) and protected paths fail closed.
 - **No business rules.** Limits, pricing, paid state and guards are decided by the Conference Suite's database; the SDK
   calls the API and renders the answer.
 - Sessions use `@supabase/ssr`'s framework-neutral `createBrowserClient` with explicit cookie handlers, pinned to one

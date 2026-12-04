@@ -2,6 +2,7 @@
 
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { createSuiteSession } from "@conferencesuite/core/auth/session";
 import { type AuthService, createAuthService } from "@conferencesuite/core/auth/service";
 import { type AuthState, type Mode, initialAuthState, reduce } from "@conferencesuite/core/auth/machine";
@@ -52,14 +53,25 @@ export function AuthProvider({
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  // Created on first use (an effect or a click), so it never runs during server rendering
-  const sessionRef = useRef<{ svc: AuthService; supabase: SupabaseClient; ensureCookieDomain: () => Promise<void> } | null>(null);
-  const getSession = useCallback(() => {
-    if (!sessionRef.current) {
-      const session = createSuiteSession(config);
-      sessionRef.current = { svc: createAuthService(config, session), supabase: session.supabase, ensureCookieDomain: session.ensureCookieDomain };
+  // Created on first use (an effect or a click), so it never runs during server rendering. The suite
+  // first resolves the org's short name (its id and the Supabase details), so creating one is async.
+  type Session = { svc: AuthService; supabase: SupabaseClient; ensureCookieDomain: () => Promise<void> };
+  const sessionRef = useRef<Session | null>(null);
+  const sessionPromise = useRef<Promise<Session> | null>(null);
+  const getSession = useCallback((): Promise<Session> => {
+    if (!sessionPromise.current) {
+      sessionPromise.current = resolveOrg(config).then((resolved) => {
+        const session = createSuiteSession(resolved);
+        const made = { svc: createAuthService(resolved, session), supabase: session.supabase, ensureCookieDomain: session.ensureCookieDomain };
+        sessionRef.current = made;
+        return made;
+      });
+      // A failed lookup is retried by the next call
+      sessionPromise.current.catch(() => {
+        sessionPromise.current = null;
+      });
     }
-    return sessionRef.current;
+    return sessionPromise.current;
   }, [config]);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const onSignedInRef = useRef(onSignedIn);
@@ -69,17 +81,24 @@ export function AuthProvider({
 
   // Client only: the Supabase browser client needs the browser (and the env on the page).
   useEffect(() => {
-    const { svc, ensureCookieDomain } = getSession();
     let alive = true;
-    svc.getUser().then((u) => {
-      if (alive) {
-        setUser(u);
-        setReady(true);
-      }
-    });
-    const off = svc.onChange((u) => alive && setUser(u));
-    // Resolve the shared cookie domain early so the first sign-in already has it
-    void ensureCookieDomain();
+    let off = () => {};
+    getSession().then(
+      ({ svc, ensureCookieDomain }) => {
+        if (!alive) return;
+        svc.getUser().then((u) => {
+          if (alive) {
+            setUser(u);
+            setReady(true);
+          }
+        });
+        off = svc.onChange((u) => alive && setUser(u));
+        // Resolve the shared cookie domain early so the first sign-in already has it
+        void ensureCookieDomain();
+      },
+      // Could not resolve the org: stay signed out (the components that need the suite show their own error)
+      () => alive && setReady(true),
+    );
     return () => {
       alive = false;
       off();
@@ -90,7 +109,7 @@ export function AuthProvider({
     async (fn: (svc: AuthService) => Promise<void>) => {
       dispatch({ type: "busy" });
       try {
-        await fn(getSession().svc);
+        await fn((await getSession()).svc);
       } catch (e) {
         dispatch({ type: "failed", message: e instanceof SuiteError ? e.message : "Something went wrong. Try again." });
       }
@@ -105,8 +124,11 @@ export function AuthProvider({
       ready,
       notice,
       dismissNotice: () => setNotice(null),
-      accessToken: () => getSession().svc.getAccessToken(),
-      supabase: () => getSession().supabase,
+      accessToken: async () => (await getSession()).svc.getAccessToken(),
+      supabase: () => {
+        if (!sessionRef.current) throw new Error("The Conference Suite session is not ready yet: wait for `ready`.");
+        return sessionRef.current.supabase;
+      },
       returnFocusEl: () => (returnFocusRef.current?.isConnected ? returnFocusRef.current : null),
       open: (mode) => {
         returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -118,7 +140,7 @@ export function AuthProvider({
 
       checkEmail: async (email) => {
         dispatch({ type: "emailChecking", email });
-        dispatch({ type: "emailChecked", check: await getSession().svc.checkEmail(email) });
+        dispatch({ type: "emailChecked", check: await (await getSession()).svc.checkEmail(email) });
       },
 
       signIn: ({ email, password }) =>
@@ -150,7 +172,7 @@ export function AuthProvider({
         }),
 
       signOut: async () => {
-        await getSession().svc.signOut();
+        await (await getSession()).svc.signOut();
         setUser(null);
         setNotice("You are signed out.");
       },

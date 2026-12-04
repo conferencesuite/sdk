@@ -6,7 +6,8 @@
 
 // Config and errors
 export { SuiteError, toSuiteError } from "./errors";
-export type { SuiteConfig } from "./types";
+export type { ResolvedConfig, SuiteConfig } from "./types";
+export { resolveOrg } from "./org";
 
 // Auth
 export { checkEmail, getOrg, linkAccount } from "./auth/api";

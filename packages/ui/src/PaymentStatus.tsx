@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { registrationMessage } from "@conferencesuite/core/registration/errors";
 import type { CheckoutStatus } from "@conferencesuite/core/registration/types";
 import { buildSubmissionData } from "@conferencesuite/core/registration/validation";
@@ -72,7 +73,7 @@ export function PaymentStatus({
         if (!formId || !draft) return void setView({ kind: "done", email: status.customer_email, saved: false });
 
         setView({ kind: "saving" });
-        const form = await getRegistrationForm(config, formId);
+        const form = await getRegistrationForm(await resolveOrg(config), formId);
         const fields = form.schema ?? [];
         const paymentField = fields.find((f) => f.type === "payment");
         await actions.submit({

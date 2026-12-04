@@ -2,6 +2,7 @@
 
 import { Mail } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { checkEmail } from "@conferencesuite/core/auth/api";
 import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
 import type { Details, FieldValue, FormField } from "@conferencesuite/core/registration/types";
@@ -132,7 +133,7 @@ function Filled({
       setHasAccount(false);
       return false;
     }
-    const res = await checkEmail(config, details.email.trim());
+    const res = await checkEmail(await resolveOrg(config), details.email.trim());
     const found = res.kind === "registered" || res.kind === "other_org";
     setHasAccount(found);
     return found;

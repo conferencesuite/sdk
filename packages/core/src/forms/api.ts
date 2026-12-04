@@ -1,5 +1,5 @@
 import { SuiteError, toSuiteError } from "../errors";
-import type { SuiteConfig } from "../types";
+import type { ResolvedConfig } from "../types";
 import type { Details } from "../registration/types";
 import type { PublicForm } from "./types";
 
@@ -22,7 +22,7 @@ async function call(url: string, init: RequestInit, deps: Deps): Promise<Respons
 
 /** `GET /api/form?id&org_id`: the public form's fields (no member data). */
 export async function getPublicForm(
-  config: SuiteConfig,
+  config: ResolvedConfig,
   formId: string,
   deps: Deps = {},
 ): Promise<PublicForm> {
@@ -32,7 +32,7 @@ export async function getPublicForm(
 
 /** `PATCH /api/form`: submit a filled form (registration, proposals, any public form). Guests send `user_json`; a signed-in member sends only a Bearer token. */
 export async function submitForm(
-  config: SuiteConfig,
+  config: ResolvedConfig,
   input: {
     formId: string;
     data: { id: string; title: string; value: unknown }[];
