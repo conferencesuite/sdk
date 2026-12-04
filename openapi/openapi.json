@@ -1,0 +1,4503 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Conference Suite API (public)",
+    "version": "0.1.0",
+    "description": "The public endpoints conference sites call: org details, sign-in checks, registration, forms, the schedule and recordings. Generated from the suite's contract; administration and billing endpoints are not part of this API."
+  },
+  "servers": [
+    {
+      "url": "https://www.conferencesuite.net"
+    }
+  ],
+  "paths": {
+    "/api/org/{id}": {
+      "get": {
+        "operationId": "getOrg",
+        "summary": "Public details of an organization",
+        "tags": [
+          "org"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The organization's id in the suite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "shortName": {
+                      "type": "string"
+                    },
+                    "shortNameLabel": {
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "theme": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {},
+                      "description": "{} or { bg, fg, surface, accent, accent_fg } as #rrggbb"
+                    },
+                    "currency": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "url",
+                    "name",
+                    "shortName",
+                    "shortNameLabel",
+                    "timezone",
+                    "theme",
+                    "currency"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/{org_id}": {
+      "get": {
+        "operationId": "checkEmail",
+        "summary": "Is this email registered in the org? (first step of sign-in and sign-up)",
+        "tags": [
+          "auth"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The organization's id in the suite"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Found in this org",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "authed": {
+                      "type": "boolean",
+                      "description": "true: a full account in this org. false: a guest-only member row (a prior form submitter)"
+                    }
+                  },
+                  "required": [
+                    "authed"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing email",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No account (guest entries in other orgs are claimed at sign-up)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "An account that isn't in this org: sign in, then PUT /api/auth to join it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (20/min per IP, 5/min per IP and email); see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lookup failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth": {
+      "put": {
+        "operationId": "elevateAccount",
+        "summary": "Add an existing account to this org (cross-org sign-in or sign-up)",
+        "tags": [
+          "auth"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "signup",
+            "in": "header",
+            "required": false,
+            "description": "Any non-empty value selects the sign-up body (profile fields required); omit it for the plain sign-in body.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "org_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "token": {
+                        "type": "string"
+                      },
+                      "fname": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "lname": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "institution": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "The institution this member is affiliated with (3+ characters, 2+ in Chinese, Japanese or Korean)"
+                      }
+                    },
+                    "required": [
+                      "org_id",
+                      "token",
+                      "fname",
+                      "lname",
+                      "institution"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "org_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "token": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "org_id",
+                      "token"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Member row created for this org",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "access": {
+                          "type": "string",
+                          "enum": [
+                            "admin",
+                            "member"
+                          ]
+                        },
+                        "user_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "required": [
+                        "access",
+                        "user_id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "member"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Member limit reached (code member_limit)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No profile to clone from another org (code no_profile)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already a member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/registration/catalog": {
+      "get": {
+        "operationId": "getRegistrationCatalog",
+        "summary": "Registration tiers and add-ons on sale now, with what is left (decided by the database: windows, caps counting open checkouts, hidden tiers a code unlocks). Prices are in minor units of their own currency",
+        "tags": [
+          "registration"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Access code: reveals the hidden tiers it unlocks",
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string"
+                    },
+                    "registration": {
+                      "type": "object",
+                      "properties": {
+                        "startDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "endDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "windowOpen": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "startDate",
+                        "endDate",
+                        "windowOpen"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "subscriptionActive": {
+                      "type": "boolean"
+                    },
+                    "stripeAccount": {
+                      "description": "The connected account a checkout charges on; null when the org has none",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "publishableKey": {
+                      "description": "The platform's publishable key for embedded checkout (public by design)",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "codeValid": {
+                      "description": "Present when a code was sent: whether it unlocked anything",
+                      "type": "boolean"
+                    },
+                    "tiers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "hidden": {
+                            "type": "boolean"
+                          },
+                          "remaining": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "offers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991,
+                                  "description": "Minor units of currency"
+                                },
+                                "currency": {
+                                  "type": "string"
+                                },
+                                "startsAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "endsAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "remaining": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Places left on this offer; null when uncapped"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "label",
+                                "amount",
+                                "currency",
+                                "startsAt",
+                                "endsAt",
+                                "remaining"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description",
+                          "hidden",
+                          "remaining",
+                          "offers"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "addons": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "category": {
+                            "type": "string",
+                            "enum": [
+                              "excursion",
+                              "food",
+                              "transport",
+                              "workshop",
+                              "merchandise",
+                              "other"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "maxPerPerson": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "requiresRegistration": {
+                            "type": "boolean"
+                          },
+                          "eligibleTierIds": {
+                            "anyOf": [
+                              {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "remaining": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "offers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "label": {
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991,
+                                  "description": "Minor units of currency"
+                                },
+                                "currency": {
+                                  "type": "string"
+                                },
+                                "startsAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "endsAt": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "remaining": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Places left on this offer; null when uncapped"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "label",
+                                "amount",
+                                "currency",
+                                "startsAt",
+                                "endsAt",
+                                "remaining"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "category",
+                          "name",
+                          "description",
+                          "maxPerPerson",
+                          "requiresRegistration",
+                          "eligibleTierIds",
+                          "remaining",
+                          "offers"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "currency",
+                    "registration",
+                    "subscriptionActive",
+                    "stripeAccount",
+                    "publishableKey",
+                    "tiers",
+                    "addons"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid org_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stripe/registration-product": {
+      "get": {
+        "operationId": "getRegistrationProducts",
+        "summary": "The org's Stripe products and prices, and the registration window (registration itself is GET /api/registration/catalog)",
+        "tags": [
+          "registration"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Products and window. Misconfiguration is a 200 with configError and no products.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "active": {
+                            "type": "boolean"
+                          },
+                          "metadata": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Stripe product metadata (not used for registration: tiers and add-ons are the suite's)"
+                          },
+                          "default_price": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "unit_amount": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "In the currency's minor unit: 2500 is $25.00, 5000 is ¥5,000 (see `exponent` in the money helper)"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "description": "Lowercase ISO 4217"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "unit_amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Expanded price object (or its id)"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "active",
+                          "metadata",
+                          "default_price"
+                        ],
+                        "additionalProperties": {}
+                      }
+                    },
+                    "registration": {
+                      "type": "object",
+                      "properties": {
+                        "startDate": {
+                          "description": "YYYY-MM-DD",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "endDate": {
+                          "description": "YYYY-MM-DD (the conference date)",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "windowOpen": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "startDate",
+                        "endDate",
+                        "windowOpen"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "stripeAccount": {
+                      "type": "string"
+                    },
+                    "publishableKey": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "livemode": {
+                      "type": "boolean"
+                    },
+                    "subscriptionActive": {
+                      "type": "boolean"
+                    },
+                    "currency": {
+                      "description": "The org's currency (lowercase ISO 4217). New prices use it; each price also carries its own `currency`, which is what to display",
+                      "type": "string"
+                    },
+                    "configError": {
+                      "description": "Returned with status 200 and an empty product list",
+                      "type": "string",
+                      "enum": [
+                        "no_account",
+                        "stripe_unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "products",
+                    "registration"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid org_id (code invalid_org_id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stripe/registration-checkout": {
+      "get": {
+        "operationId": "getRegistrationCheckoutStatus",
+        "summary": "Status of a registration checkout, for the return page",
+        "tags": [
+          "registration"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "starts_with",
+              "pattern": "^cs_.*"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "complete",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "payment_status": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "paid",
+                            "unpaid",
+                            "no_payment_required"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "customer_email": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "payment_status",
+                    "customer_email"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input or no connected account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/form": {
+      "get": {
+        "operationId": "getForm",
+        "summary": "A form's fields and meta (public forms need no sign-in)",
+        "tags": [
+          "forms"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The form. A non-member only ever sees public forms (no member data is included).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "org_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "abstract",
+                        "session",
+                        "general",
+                        "registration"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "description": {
+                          "type": "string"
+                        },
+                        "public": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "title"
+                      ],
+                      "additionalProperties": {}
+                    },
+                    "schema": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string",
+                                "description": "text, select, person, repeatable, payment, ..."
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "description": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "type",
+                              "title",
+                              "description"
+                            ],
+                            "additionalProperties": {}
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "allow_multiple": {
+                      "type": "boolean",
+                      "description": "May one person have several entries? When false, submitting again replaces the entry"
+                    },
+                    "created_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "updated_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "org_id",
+                    "type",
+                    "meta",
+                    "schema",
+                    "allow_multiple"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id or org_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "plan_inactive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not public",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "submitForm",
+        "summary": "Submit a form (guest with user_json, or signed-in member)",
+        "tags": [
+          "forms"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "The form id"
+                  },
+                  "data": {
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "description": "The field id"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "description": "A string, or a person object / list of entries for person and repeatable fields"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "value"
+                      ]
+                    }
+                  },
+                  "org_id": {
+                    "description": "Required for guests",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "user_json": {
+                    "description": "Required for guests",
+                    "type": "object",
+                    "properties": {
+                      "fname": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "lname": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "email": {
+                        "type": "string",
+                        "format": "email",
+                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                      },
+                      "institution": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "description": "The institution this member is affiliated with (3+ characters, 2+ in Chinese, Japanese or Korean)"
+                      },
+                      "role": {
+                        "type": "string",
+                        "maxLength": 40
+                      }
+                    },
+                    "required": [
+                      "fname",
+                      "lname",
+                      "email",
+                      "institution"
+                    ]
+                  },
+                  "submission_id": {
+                    "description": "Signed-in members: edit this entry of theirs. Without it, a form that allows several entries adds one",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "data"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input; `errors` lists the field problems",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "plan_inactive or member_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "registration_closed (a registration form outside the org's window), or forbidden (submission_id isn't the caller's)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "account_exists: a guest used an email that has an account (sign in). Not applied once the payment was taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (10/min per IP for guests)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stripe/form-checkout": {
+      "post": {
+        "operationId": "createFormCheckout",
+        "summary": "Start an embedded Stripe checkout for a form's payment field",
+        "tags": [
+          "registration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "org_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "form_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "field_id": {
+                    "type": "string"
+                  },
+                  "price_id": {
+                    "description": "A price on the org's account, for a paid form that is not a registration (registration uses tier_offer_id and addons)",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "tier_offer_id": {
+                    "description": "The tier offer being bought (from GET /api/registration/catalog)",
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "addons": {
+                    "description": "Add-on offers and quantities",
+                    "maxItems": 30,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "offer_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        }
+                      },
+                      "required": [
+                        "offer_id",
+                        "quantity"
+                      ]
+                    }
+                  },
+                  "code": {
+                    "description": "Access code for a hidden tier",
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "is_public": {
+                    "description": "Set for a public form submitted by a guest",
+                    "type": "boolean"
+                  },
+                  "return_url": {
+                    "description": "On a registered org origin; may contain {CHECKOUT_SESSION_ID}",
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "email": {
+                    "description": "The payer. Required for guests; also used by the already-registered and member-limit checks",
+                    "type": "string",
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "fname": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "lname": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "institution": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "The institution this member is affiliated with (3+ characters, 2+ in Chinese, Japanese or Korean)"
+                  },
+                  "allow_promotion_codes": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "org_id",
+                  "form_id",
+                  "field_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Mount Stripe's embedded checkout with clientSecret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clientSecret": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "clientSecret"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input, price or return_url, or nothing_selected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "subscription_inactive, member_limit or registration_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "registration_closed, invalid_code (a hidden tier without its code), or a non-public form for a guest",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such form in this org",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "already_registered, payment_pending (a bank transfer for this form has not arrived), account_exists (a guest used an email that has an account: sign in), sold_out, offer_closed, not_eligible, addon_requires_registration or addon_limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedule": {
+      "get": {
+        "operationId": "getSchedule",
+        "summary": "The public schedule (published sessions, rooms, tracks, speakers without emails, timezone, theme)",
+        "tags": [
+          "schedule"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The schedule. ETag is `version`; send If-None-Match to get a 304.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "theme": {
+                      "type": "object",
+                      "properties": {},
+                      "additionalProperties": {}
+                    },
+                    "rooms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "sort": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "sort"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "tracks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "sort": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "color",
+                          "sort"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sessions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "talk",
+                              "keynote",
+                              "workshop",
+                              "panel",
+                              "poster",
+                              "break",
+                              "social",
+                              "other"
+                            ]
+                          },
+                          "starts_at": {
+                            "type": "string",
+                            "description": "ISO timestamp (UTC)"
+                          },
+                          "ends_at": {
+                            "type": "string"
+                          },
+                          "room_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "track_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "speakers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "department": {
+                                  "type": "string"
+                                },
+                                "affiliation": {
+                                  "type": "string"
+                                },
+                                "talk": {
+                                  "type": "string"
+                                },
+                                "urls": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "description": "Never includes an email"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "description",
+                          "kind",
+                          "starts_at",
+                          "ends_at",
+                          "room_id",
+                          "track_id",
+                          "speakers"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Published and scheduled only"
+                    },
+                    "version": {
+                      "type": "string",
+                      "description": "Changes when anything shown changes; also the ETag"
+                    }
+                  },
+                  "required": [
+                    "timezone",
+                    "theme",
+                    "rooms",
+                    "tracks",
+                    "sessions",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Unchanged since the ETag you sent"
+          },
+          "400": {
+            "description": "Invalid org_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "plan_inactive: unknown org or its plan is over",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (120/min per IP)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedule/ical": {
+      "get": {
+        "operationId": "getScheduleIcal",
+        "summary": "A subscribable iCal feed: every published session, or one member's agenda with their feed token",
+        "tags": [
+          "schedule"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "description": "The member's feed token (from GET /api/schedule/me)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "text/calendar"
+          },
+          "400": {
+            "description": "Invalid request (the body is plain text)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown token, or the schedule isn't available (the body is plain text)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (60/min per IP)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedule/me": {
+      "get": {
+        "operationId": "getMySchedule",
+        "summary": "The signed-in member's personal agenda and their iCal feed link",
+        "tags": [
+          "schedule"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agenda",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "session_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "feed_url": {
+                      "type": "string",
+                      "description": "Subscribable iCal feed of this member's agenda"
+                    }
+                  },
+                  "required": [
+                    "session_ids",
+                    "feed_url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putMySchedule",
+        "summary": "Replace the personal agenda (published sessions only; unknown or draft ids are ignored)",
+        "tags": [
+          "schedule"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "org_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "session_ids": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  }
+                },
+                "required": [
+                  "org_id",
+                  "session_ids"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agenda after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "session_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "feed_url": {
+                      "type": "string",
+                      "description": "Subscribable iCal feed of this member's agenda"
+                    }
+                  },
+                  "required": [
+                    "session_ids",
+                    "feed_url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos": {
+      "get": {
+        "operationId": "listVideos",
+        "summary": "The org's recordings (members: finished ones; admins also see uploads in progress)",
+        "tags": [
+          "videos"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Newest first. Uploaded files carry a signed playback URL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "videos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "date": {
+                            "type": "string",
+                            "description": "YYYY-MM-DDTHH:mm:ss, no zone: the day of the session"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "upload",
+                              "youtube",
+                              "drive"
+                            ],
+                            "description": "`drive` is legacy: shown, never added"
+                          },
+                          "url": {
+                            "description": "What to play: an embed URL (YouTube, Drive) or a signed URL valid for 6 hours (upload); null while an upload is unfinished",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "size_bytes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "uploading",
+                              "ready"
+                            ],
+                            "description": "Only admins ever see `uploading`"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "date",
+                          "source",
+                          "url",
+                          "size_bytes",
+                          "status"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "videos"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "plan_inactive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "storage_unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "plan_inactive",
+                        "subscription_inactive",
+                        "member_limit",
+                        "registration_limit",
+                        "registration_closed",
+                        "already_registered",
+                        "payment_pending",
+                        "sold_out",
+                        "offer_closed",
+                        "not_eligible",
+                        "invalid_code",
+                        "addon_requires_registration",
+                        "addon_limit",
+                        "nothing_selected",
+                        "invalid_registration",
+                        "form_limit",
+                        "admin_seat_limit",
+                        "invalid_org_id",
+                        "room_conflict",
+                        "invalid_schedule",
+                        "invalid_theme",
+                        "no_profile",
+                        "video_too_large",
+                        "video_storage_limit",
+                        "invalid_video_link",
+                        "invalid_video",
+                        "storage_unavailable",
+                        "upload_incomplete"
+                      ]
+                    },
+                    "errors": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Every error response has a message; most 402/403s also have a code."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A Supabase access token. Conference sites send the signed-in member's token; CORS allows the org's registered base_url and its subdomains."
+      }
+    }
+  }
+}
