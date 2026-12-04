@@ -70,8 +70,8 @@ export function SessionDialog({
                 {s.description && <p className="mt-4 whitespace-pre-line">{s.description}</p>}
 
                 {s.speakers.length > 0 && (
-                  <section className="mt-4" aria-labelledby={`sp-${s.id}`}>
-                    <h3 id={`sp-${s.id}`} className="mb-2 text-lg font-bold">
+                  <section className="mt-4" aria-label={s.speakers.length === 1 ? "Speaker" : "Speakers"}>
+                    <h3 className="mb-2 text-lg font-bold">
                       {s.speakers.length === 1 ? "Speaker" : "Speakers"}
                     </h3>
                     <ul className="m-0 flex list-none flex-col gap-3 p-0">

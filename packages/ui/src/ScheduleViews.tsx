@@ -51,8 +51,8 @@ export function AgendaView({ day, sessions, lookup, tz, agenda, onToggle, onOpen
   return (
     <div className="flex flex-col gap-5">
       {groups.map((g) => (
-        <section key={g.at} aria-labelledby={`t-${day}-${g.at}`}>
-          <h3 id={`t-${day}-${g.at}`} className="mb-2 text-lg font-bold">
+        <section key={g.at} aria-label={formatTime(g.at, tz)}>
+          <h3 className="mb-2 text-lg font-bold">
             {formatTime(g.at, tz)}
           </h3>
           <ul className="m-0 flex list-none flex-col gap-3 p-0">

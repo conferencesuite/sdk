@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { SuiteError } from "@conferencesuite/core/errors";
-import { resolveOrg } from "@conferencesuite/core/org";
+import { peekOrg, resolveOrg } from "@conferencesuite/core/org";
 import type { ResolvedConfig, SuiteConfig } from "@conferencesuite/core/types";
 import { useStableConfig } from "./useStableConfig";
 
@@ -17,7 +17,11 @@ export type OrgConfig =
  */
 export function useOrgConfig(rawConfig: SuiteConfig, attempt = 0): OrgConfig {
   const config = useStableConfig(rawConfig);
-  const [state, setState] = useState<OrgConfig>({ status: "loading" });
+  // Already resolved elsewhere on the page (a schedule that loaded, say): ready on the first render, so nothing pops in a tick later
+  const [state, setState] = useState<OrgConfig>(() => {
+    const known = typeof window === "undefined" ? null : peekOrg(config);
+    return known ? { status: "ready", config: known } : { status: "loading" };
+  });
   useEffect(() => {
     let alive = true;
     resolveOrg(config).then(
