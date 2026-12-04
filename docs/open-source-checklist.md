@@ -27,5 +27,5 @@ box is checked.
       were scrubbed from all 13 commits before they were brought in. Author emails were rewritten to the GitHub noreply address on 2026-12-03 (#37).
 - [x] Dependency license audit in CI (`yarn licenses`: 16 production packages, all allowed). Copied code and fonts checked 2026-12-04 (#10): no fonts or binaries shipped, no third-party snippets; the owner signs off
 - [ ] Contract test against the suite; `openapi/` published under the same license
-- [ ] Changesets and the release workflow working end to end on a prerelease: workflow, publish script and docs are written (docs/releasing.md). The first run (0.1.0) failed because npm rejects provenance from a private repository; it now publishes without provenance until the repository is public (`PUBLISH_PROVENANCE`, see docs/releasing.md). Tick when 0.1.0 is on npm with tags and releases
+- [x] Changesets and the release workflow working end to end: 0.1.0 of all four packages published from `release.yml` on 2026-12-04 with tags and GitHub releases. The first attempt failed because npm rejects provenance from a private repository; it publishes without provenance until the repository is public (`PUBLISH_PROVENANCE`, docs/releasing.md)
 - [x] Cross-browser axe in CI (Chrome, Firefox, WebKit): harness built (docs/testing.md), the three jobs pass on every PR
