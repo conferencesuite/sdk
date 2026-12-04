@@ -1,9 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import { CORS, json } from "./support/mock";
+import { CORS, json, ORG, TEST_ORG } from "./support/mock";
 
-
-const TEST_ORG = process.env.NEXT_PUBLIC_ORG_ID ?? ""; // set by playwright.config.ts (from .env.local, or a fixed id)
 const R1 = "aaaaaaaa-0000-4000-8000-000000000001";
 const R2 = "aaaaaaaa-0000-4000-8000-000000000002";
 const T1 = "bbbbbbbb-0000-4000-8000-000000000001";
@@ -34,7 +32,7 @@ type Mock = { schedule?: unknown; status?: number; me?: { ids: string[] } };
 
 async function mockSuite(page: Page, m: Mock = {}) {
   const calls = { put: [] as { headers: Record<string, string>; body: { session_ids: string[] } }[], get: [] as string[] };
-  await page.route(/\/api\/org\//, (r) => json(r, 200, { id: "o", url: "https://example.org", name: "Example", shortName: "Example" }));
+  await page.route(/\/api\/org\//, (r) => json(r, 200, ORG));
   await page.route(/\/api\/schedule(\?|$)/, (r) => {
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: CORS });
     if (m.status && m.status !== 200) return json(r, m.status, { message: "This schedule isn't available", code: "plan_inactive" });

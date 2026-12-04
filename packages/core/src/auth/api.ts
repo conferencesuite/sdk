@@ -1,4 +1,4 @@
-import type { SuiteConfig } from "../types";
+import type { ResolvedConfig } from "../types";
 import { SuiteError, toSuiteError } from "../errors";
 import type { EmailCheck } from "./machine";
 
@@ -6,7 +6,7 @@ type Fetch = typeof fetch;
 
 /** `GET /api/auth/[org_id]?email=`: a plain GET, so no CORS preflight. */
 export async function checkEmail(
-  config: SuiteConfig,
+  config: ResolvedConfig,
   email: string,
   doFetch: Fetch = fetch,
 ): Promise<EmailCheck> {
@@ -27,10 +27,10 @@ export async function checkEmail(
   }
 }
 
-export type OrgPublic = { id: string; url: string; name: string; shortName: string | null };
+export type OrgPublic = { id: string; url: string; name: string; shortName: string; shortNameLabel: string };
 
 /** `GET /api/org/[id]`: public org details (its `url` is the base_url that scopes the shared cookie). */
-export async function getOrg(config: SuiteConfig, doFetch: Fetch = fetch): Promise<OrgPublic> {
+export async function getOrg(config: ResolvedConfig, doFetch: Fetch = fetch): Promise<OrgPublic> {
   const res = await doFetch(`${config.suiteUrl}/api/org/${config.orgId}`);
   if (!res.ok) throw await toSuiteError(res);
   return (await res.json()) as OrgPublic;
@@ -42,7 +42,7 @@ export async function getOrg(config: SuiteConfig, doFetch: Fetch = fetch): Promi
  * Failures here never undo the sign-in, so callers treat them as non-fatal.
  */
 export async function linkAccount(
-  config: SuiteConfig,
+  config: ResolvedConfig,
   token: string,
   profile?: { fname: string; lname: string; institution: string },
   doFetch: Fetch = fetch,

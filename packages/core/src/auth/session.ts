@@ -1,7 +1,6 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SuiteConfig } from "../types";
-import { getOrg } from "./api";
+import type { ResolvedConfig } from "../types";
 import { type CookieEnv, browserCookieEnv, createCookieHandlers, createDomainResolver } from "./cookies";
 
 export type SuiteSession = {
@@ -17,7 +16,7 @@ export type SuiteSession = {
  * (shared with the main site); the Domain comes from config or the org's base_url.
  */
 export function createSuiteSession(
-  config: SuiteConfig,
+  config: ResolvedConfig,
   deps: { env?: CookieEnv; fetch?: typeof fetch } = {},
 ): SuiteSession {
   const env = deps.env ?? browserCookieEnv();
@@ -25,7 +24,8 @@ export function createSuiteSession(
     orgId: config.orgId,
     explicit: config.cookieDomain,
     env,
-    fetchOrgUrl: async () => (await getOrg(config, deps.fetch)).url,
+    // Resolved with the org already (resolveOrg), so no second request
+    fetchOrgUrl: async () => config.orgUrl,
   });
 
   const supabase = createBrowserClient(config.supabaseUrl, config.supabaseKey, {

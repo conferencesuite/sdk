@@ -1,3 +1,4 @@
+import { resolved } from "../../__tests__/fixtures";
 import { describe, expect, it, vi } from "vitest";
 import { SuiteError } from "../../errors";
 import { createAgendaStore, mergeAgenda, pruneAgenda } from "../agenda";
@@ -8,7 +9,7 @@ import { formatDay, formatTime, viewerZone, zoneName, zonedParts } from "../time
 import type { Schedule, ScheduleSession } from "../types";
 
 const CHI = "America/Chicago";
-const config = { orgId: "org-1", suiteUrl: "https://suite.test", supabaseUrl: "", supabaseKey: "" };
+const config = resolved();
 
 const s = (id: string, start: string, end: string, over: Partial<ScheduleSession> = {}): ScheduleSession => ({
   id, title: id, description: "", kind: "talk", starts_at: `2027-03-17T${start}:00Z`, ends_at: `2027-03-17T${end}:00Z`, room_id: "r1", track_id: null, speakers: [], ...over,

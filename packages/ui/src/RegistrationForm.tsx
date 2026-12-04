@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { checkEmail } from "@conferencesuite/core/auth/api";
 import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
 import { emptySelection, hasSelection, type Selection } from "@conferencesuite/core/registration/catalog";
@@ -175,7 +176,7 @@ function Flow({
       setEmailHint(null);
       return null;
     }
-    const res = await checkEmail(config, details.email.trim());
+    const res = await checkEmail(await resolveOrg(config), details.email.trim());
     const hint: EmailHint = res.kind === "registered" || res.kind === "other_org" ? "account" : null;
     setEmailHint(hint);
     return hint;

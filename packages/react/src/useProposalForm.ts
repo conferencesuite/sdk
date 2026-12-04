@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPublicForm, submitForm } from "@conferencesuite/core/forms/api";
 import type { PublicForm } from "@conferencesuite/core/forms/types";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { registrationMessage } from "@conferencesuite/core/registration/errors";
 import { getProfile } from "@conferencesuite/core/registration/member";
 import type { Details } from "@conferencesuite/core/registration/types";
@@ -39,7 +40,7 @@ export function useSuiteForm(rawConfig: SuiteConfig, formId: string) {
     (async () => {
       setLoad({ status: "loading" });
       try {
-        const form = await getPublicForm(config, formId);
+        const form = await getPublicForm(await resolveOrg(config), formId);
         if (alive) setLoad({ status: "ready", form });
       } catch (e) {
         if (alive) setLoad({ status: "error", message: registrationMessage(e) });
@@ -55,16 +56,19 @@ export function useSuiteForm(rawConfig: SuiteConfig, formId: string) {
   useEffect(() => {
     if (!ready || !userId) return;
     let alive = true;
-    getProfile(supabaseRef.current(), config.orgId, userId, userEmail).then((profile) => alive && setMember({ userId, profile }));
+    resolveOrg(config)
+      .then(({ orgId }) => getProfile(supabaseRef.current(), orgId, userId, userEmail))
+      .then((profile) => alive && setMember({ userId, profile }))
+      .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [ready, userId, userEmail, config.orgId]);
+  }, [ready, userId, userEmail, config]);
 
   const submit = useCallback(
     async (data: { id: string; title: string; value: unknown }[], guest?: Details) => {
       const token = await tokenRef.current();
-      return submitForm(config, { formId, data, guest }, { token });
+      return submitForm(await resolveOrg(config), { formId, data, guest }, { token });
     },
     [config, formId],
   );

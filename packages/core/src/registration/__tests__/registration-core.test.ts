@@ -1,3 +1,4 @@
+import { resolved } from "../../__tests__/fixtures";
 import { describe, expect, it, vi } from "vitest";
 import { SuiteError } from "../../errors";
 import { createFormCheckout, getCatalog, getRegistrationForm, submitRegistration } from "../api";
@@ -8,7 +9,7 @@ import { formatDay, registrationState } from "../options";
 import type { Details, FormField } from "../types";
 import { buildSubmissionData, entryBounds, validateDetails, validateValues } from "../validation";
 
-const config = { orgId: "org-1", suiteUrl: "https://suite.test", supabaseUrl: "", supabaseKey: "" };
+const config = resolved();
 const details: Details = { fname: "Ada", lname: "Lovelace", email: "ada@example.com", institution: "Analytical Engines" };
 
 const offer = (id: string, amount: number, over: object = {}) => ({ id, label: "", amount, currency: "usd", startsAt: null, endsAt: null, remaining: null, ...over });

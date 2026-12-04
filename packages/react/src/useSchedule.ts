@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { getSchedule } from "@conferencesuite/core/schedule/api";
 import type { Schedule } from "@conferencesuite/core/schedule/types";
 import { SuiteError } from "@conferencesuite/core/errors";
@@ -29,7 +30,7 @@ export function useSchedule(rawConfig: SuiteConfig, pollMs: number = POLL_MS) {
   const fetchOnce = useCallback(
     async (initial: boolean) => {
       try {
-        const r = await getSchedule(config, { etag: etag.current });
+        const r = await getSchedule(await resolveOrg(config), { etag: etag.current });
         if (r.kind === "fresh") {
           etag.current = r.etag;
           have.current = true;

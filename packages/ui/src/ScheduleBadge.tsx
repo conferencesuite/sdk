@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { getSchedule } from "@conferencesuite/core/schedule/api";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useStableConfig } from "@conferencesuite/react/useStableConfig";
@@ -11,7 +12,8 @@ export function ScheduleBadge({ config: raw }: { config: SuiteConfig }) {
   const [published, setPublished] = useState<boolean | null>(null);
   useEffect(() => {
     let alive = true;
-    getSchedule(config)
+    resolveOrg(config)
+      .then((c) => getSchedule(c))
       .then((r) => alive && setPublished(r.kind === "fresh" && r.schedule.sessions.length > 0))
       .catch(() => alive && setPublished(false));
     return () => {

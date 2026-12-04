@@ -1,15 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import type { SuiteConfig } from "../../types";
+import { resolved } from "../../__tests__/fixtures";
 import { checkEmail, getOrg, linkAccount } from "../api";
 import { type AuthState, type EmailCheck, type Mode, decideEmailCheck, initialAuthState, reduce } from "../machine";
 import { fieldErrors, signInSchema, signUpSchema } from "../schemas";
 
-const config: SuiteConfig = {
-  orgId: "00000000-0000-4000-8000-000000000001",
-  suiteUrl: "https://suite.test",
-  supabaseUrl: "https://x.supabase.co",
-  supabaseKey: "anon",
-};
+const config = resolved({ orgId: "00000000-0000-4000-8000-000000000001" });
 const json = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 

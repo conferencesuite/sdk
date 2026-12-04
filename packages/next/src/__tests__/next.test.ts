@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SuiteConfig } from "@conferencesuite/core/types";
+import type { ResolvedConfig, SuiteConfig } from "@conferencesuite/core/types";
 
 type Handlers = { getAll: () => { name: string; value: string }[]; setAll: (c: { name: string; value: string; options?: object }[]) => void };
 const captured: { url?: string; key?: string; options?: { cookieOptions?: { domain?: string }; global?: { headers?: Record<string, string> }; cookies: Handlers } } = {};
@@ -13,15 +13,30 @@ vi.mock("@supabase/ssr", () => ({
   },
 }));
 
-const { isProtected, updateSession, createSuiteProxy } = await import("../proxy");
-const { resetServerDomainCache, serverCookieDomain } = await import("../domain");
+// The suite resolves the short name; here it is a function the tests control
+let resolve = vi.fn();
+vi.mock("@conferencesuite/core/org", () => ({ resolveOrg: (c: SuiteConfig) => resolve(c) }));
 
-const config: SuiteConfig = { orgId: "org-1", suiteUrl: "https://suite.test", supabaseUrl: "https://sb.test", supabaseKey: "pub", cookieDomain: "example.org" };
+const { isProtected, updateSession, createSuiteProxy } = await import("../proxy");
+const { serverCookieDomain } = await import("../domain");
+
+const config: SuiteConfig = { org: "org-one", suiteUrl: "https://suite.test", cookieDomain: "example.org" };
+const resolvedFor = (c: SuiteConfig): ResolvedConfig => ({
+  ...c,
+  orgId: "org-1",
+  supabaseUrl: "https://sb.test",
+  supabaseKey: "pub",
+  orgUrl: "https://www.example.org/",
+  shortName: "Org-One",
+  label: "Org One",
+  timezone: "America/Chicago",
+  currency: "usd",
+});
 const req = (url: string, init?: ConstructorParameters<typeof NextRequest>[1]) => new NextRequest(url, init);
 
 beforeEach(() => {
   getUser = vi.fn(async () => ({ data: { user: null } }));
-  resetServerDomainCache();
+  resolve = vi.fn(async (c: SuiteConfig) => resolvedFor(c));
   for (const k of Object.keys(captured)) delete (captured as Record<string, unknown>)[k];
 });
 
@@ -74,6 +89,28 @@ describe("updateSession", () => {
     expect((await updateSession(req("https://a.test/account"), config, options)).headers.get("location")).toBeNull();
   });
 
+  it("without the suite, public pages still load (no session refresh) and protected paths fail closed", async () => {
+    resolve = vi.fn(async () => {
+      throw new Error("suite down");
+    });
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const options = { protect: { paths: ["/account"] } };
+    const open = await updateSession(req("https://a.test/schedule"), config, options);
+    expect(open.status).toBe(200);
+    expect(open.headers.get("location")).toBeNull();
+    expect(captured.url).toBeUndefined(); // no Supabase client was created
+    const closed = await updateSession(req("https://a.test/account"), config, options);
+    expect(closed.headers.get("location")).toBe("https://a.test/");
+    expect(quiet).toHaveBeenCalled();
+    quiet.mockRestore();
+  });
+
+  it("asks the suite for the org by its short name, and never puts the id or the Supabase details in the config", async () => {
+    await updateSession(req("https://a.test/"), config);
+    expect(resolve).toHaveBeenCalledWith(config);
+    expect(Object.keys(config).sort()).toEqual(["cookieDomain", "org", "suiteUrl"]);
+  });
+
   it("createSuiteProxy binds the config and options", async () => {
     const proxy = createSuiteProxy(config, { protect: { paths: ["/account"] } });
     expect((await proxy(req("https://a.test/account"))).headers.get("location")).toBe("https://a.test/");
@@ -81,25 +118,16 @@ describe("updateSession", () => {
 });
 
 describe("serverCookieDomain", () => {
-  const noExplicit: SuiteConfig = { ...config, cookieDomain: undefined };
-  const org = (url: string) => vi.fn(async () => new Response(JSON.stringify({ id: "org-1", url, name: "n", shortName: null }), { status: 200 })) as unknown as typeof fetch;
+  const resolved = (over: Partial<ResolvedConfig> = {}) => ({ ...resolvedFor(config), ...over });
 
-  it("derives the domain from the org's base_url once, then remembers it", async () => {
-    const doFetch = org("https://www.example.org/");
-    expect(await serverCookieDomain(noExplicit, "2027.example.org", doFetch)).toBe(".example.org");
-    expect(await serverCookieDomain(noExplicit, "example.org", doFetch)).toBe(".example.org");
-    expect(doFetch).toHaveBeenCalledTimes(1);
+  it("an explicit domain wins", () => {
+    expect(serverCookieDomain(resolved(), "a.example.org")).toBe(".example.org");
   });
 
-  it("an explicit domain needs no request to the suite", async () => {
-    const doFetch = org("https://other.test");
-    expect(await serverCookieDomain(config, "a.example.org", doFetch)).toBe(".example.org");
-    expect(doFetch).not.toHaveBeenCalled();
-  });
-
-  it("host-only when the suite is unreachable, and it tries again next time", async () => {
-    const down = vi.fn(async () => { throw new Error("offline"); }) as unknown as typeof fetch;
-    expect(await serverCookieDomain(noExplicit, "a.example.org", down)).toBeUndefined();
-    expect(await serverCookieDomain(noExplicit, "a.example.org", org("https://example.org"))).toBe(".example.org");
+  it("derives the domain from the org's base_url when none is set, only on a host inside it", () => {
+    const noExplicit = resolved({ cookieDomain: undefined });
+    expect(serverCookieDomain(noExplicit, "2027.example.org")).toBe(".example.org");
+    expect(serverCookieDomain(noExplicit, "example.org")).toBe(".example.org");
+    expect(serverCookieDomain(noExplicit, "localhost")).toBeUndefined();
   });
 });

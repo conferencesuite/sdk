@@ -1,6 +1,6 @@
 import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 import { SuiteError } from "../errors";
-import type { SuiteConfig } from "../types";
+import type { ResolvedConfig } from "../types";
 import { checkEmail, linkAccount } from "./api";
 import type { EmailCheck } from "./machine";
 import { linkProfileSchema, resetSchema, signInSchema, signUpSchema } from "./schemas";
@@ -31,7 +31,7 @@ function authError(message: string, status?: number): SuiteError {
 }
 
 /** Sign-in, sign-up, reset and sign-out against Supabase + the suite. No UI, no React. */
-export function createAuthService(config: SuiteConfig, deps: Deps) {
+export function createAuthService(config: ResolvedConfig, deps: Deps) {
   const { supabase } = deps;
 
   async function signInWithPassword(email: string, password: string): Promise<{ user: User; session: Session }> {

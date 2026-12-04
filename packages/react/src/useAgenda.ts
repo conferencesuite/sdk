@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createAgendaStore, mergeAgenda, pruneAgenda } from "@conferencesuite/core/schedule/agenda";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { getMyAgenda, putMyAgenda } from "@conferencesuite/core/schedule/api";
 import type { Schedule } from "@conferencesuite/core/schedule/types";
 import type { SuiteConfig } from "@conferencesuite/core/types";
@@ -20,7 +21,7 @@ const SAVE_DELAY_MS = 600;
 export function useAgenda(rawConfig: SuiteConfig, schedule: Schedule | null) {
   const config = useStableConfig(rawConfig);
   const auth = useAuth();
-  const store = useMemo(() => createAgendaStore(config.orgId, typeof window === "undefined" ? undefined : window.localStorage), [config.orgId]);
+  const store = useMemo(() => createAgendaStore(config.org.toLowerCase(), typeof window === "undefined" ? undefined : window.localStorage), [config.org]);
   const [ids, setIds] = useState<string[]>([]);
   const [feedUrl, setFeedUrl] = useState<string | null>(null);
   const [sync, setSync] = useState<SyncState>("local");
@@ -66,7 +67,7 @@ export function useAgenda(rawConfig: SuiteConfig, schedule: Schedule | null) {
     if (!token) return setSync("local");
     setSync("syncing");
     try {
-      const saved = await putMyAgenda(config, token, idsRef.current);
+      const saved = await putMyAgenda(await resolveOrg(config), token, idsRef.current);
       commit(idsRef.current, saved.session_ids);
       setFeedUrl(saved.feed_url);
       setSync("synced");
@@ -89,7 +90,7 @@ export function useAgenda(rawConfig: SuiteConfig, schedule: Schedule | null) {
       if (!token) return;
       setSync("syncing");
       try {
-        const remote = await getMyAgenda(config, token);
+        const remote = await getMyAgenda(await resolveOrg(config), token);
         if (!alive) return;
         const merged = pruneAgenda(mergeAgenda(idsRef.current, remote.session_ids, base.current), known);
         commit(merged, remote.session_ids);

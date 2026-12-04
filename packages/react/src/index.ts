@@ -8,6 +8,8 @@ export { useAgenda } from "./useAgenda";
 export type { SyncState } from "./useAgenda";
 export { useSuiteForm } from "./useProposalForm";
 export type { FormLoad } from "./useProposalForm";
+export { useOrgConfig } from "./useOrgConfig";
+export type { OrgConfig } from "./useOrgConfig";
 export { useRegistration, useRegistrationActions, useRegistrationState } from "./useRegistration";
 export type { RegistrationData, RegistrationLoad } from "./useRegistration";
 export { useSchedule } from "./useSchedule";

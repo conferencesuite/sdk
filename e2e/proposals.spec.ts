@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import { CORS, json } from "./support/mock";
+import { CORS, json, ORG } from "./support/mock";
 
 const FORM_ID = "22222222-2222-3333-4444-555555555555";
 
@@ -13,7 +13,7 @@ type Mock = { schema?: unknown[]; allowMultiple?: boolean; emailStatus?: number;
 
 async function mockSuite(page: Page, m: Mock = {}) {
   const submits: { headers: Record<string, string>; body: Record<string, unknown> }[] = [];
-  await page.route("**/api/org/**", (r) => json(r, 200, { id: "o", url: "https://example.org", name: "Example", shortName: "Example" }));
+  await page.route("**/api/org/**", (r) => json(r, 200, ORG));
   await page.route("**/api/form**", async (r) => {
     const req = r.request();
     if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: CORS });

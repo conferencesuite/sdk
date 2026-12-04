@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFormCheckout, getCatalog, getCheckoutStatus, getRegistrationForm, submitRegistration } from "@conferencesuite/core/registration/api";
+import { resolveOrg } from "@conferencesuite/core/org";
 import { createDraftStore } from "@conferencesuite/core/registration/draft";
 import { registrationMessage } from "@conferencesuite/core/registration/errors";
 import { getMembership, getProfile } from "@conferencesuite/core/registration/member";
@@ -41,13 +42,13 @@ export function useRegistrationActions(rawConfig: SuiteConfig) {
       drafts,
       async checkout(input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string }) {
         const token = await tokenRef.current();
-        return createFormCheckout(config, { ...input, isPublic: true }, { token });
+        return createFormCheckout(await resolveOrg(config), { ...input, isPublic: true }, { token });
       },
       async submit(input: { formId: string; data: { id: string; title: string; value: unknown }[]; details?: Details }) {
         const token = await tokenRef.current();
-        return submitRegistration(config, { formId: input.formId, data: input.data, guest: input.details }, { token });
+        return submitRegistration(await resolveOrg(config), { formId: input.formId, data: input.data, guest: input.details }, { token });
       },
-      status: (sessionId: string) => getCheckoutStatus(config, sessionId),
+      status: async (sessionId: string) => getCheckoutStatus(await resolveOrg(config), sessionId),
     }),
     [config, drafts],
   );
@@ -77,10 +78,11 @@ export function useRegistration(rawConfig: SuiteConfig) {
     (async () => {
       setLoad({ status: "loading" });
       try {
-        const catalog = await getCatalog(config);
+        const resolved = await resolveOrg(config);
+        const catalog = await getCatalog(resolved);
         const state = registrationState(catalog);
         // The form is public; skip fetching it when registration can't happen anyway
-        const form = formId && state.kind === "open" ? await getRegistrationForm(config, formId) : null;
+        const form = formId && state.kind === "open" ? await getRegistrationForm(resolved, formId) : null;
         if (alive) setLoad({ status: "ready", catalog, state, form });
       } catch (e) {
         if (alive) setLoad({ status: "error", message: registrationMessage(e) });
@@ -98,13 +100,16 @@ export function useRegistration(rawConfig: SuiteConfig) {
     if (!ready || !userId) return;
     let alive = true;
     const db = supabaseRef.current();
-    Promise.all([getProfile(db, config.orgId, userId, userEmail), getMembership(db, config.orgId)]).then(([profile, membership]) => {
-      if (alive) setMember({ userId, profile, membership });
-    });
+    resolveOrg(config)
+      .then(({ orgId }) => Promise.all([getProfile(db, orgId, userId, userEmail), getMembership(db, orgId)]))
+      .then(([profile, membership]) => {
+        if (alive) setMember({ userId, profile, membership });
+      })
+      .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [ready, userId, userEmail, config.orgId]);
+  }, [ready, userId, userEmail, config]);
   // Only this user's data counts (a sign-out or switch hides the previous person's)
   const mine = userId && member?.userId === userId ? member : null;
   const profile = mine?.profile ?? null;
@@ -119,7 +124,7 @@ export function useRegistration(rawConfig: SuiteConfig) {
    */
   const applyCode = useCallback(
     async (code: string): Promise<Catalog> => {
-      const catalog = await getCatalog(config, code);
+      const catalog = await getCatalog(await resolveOrg(config), code);
       setLoad((cur) => (cur.status === "ready" ? { ...cur, catalog, state: registrationState(catalog) } : cur));
       return catalog;
     },
@@ -129,9 +134,10 @@ export function useRegistration(rawConfig: SuiteConfig) {
   /** Re-read the signed-in person's membership (after paying for add-ons, say). */
   const refreshMembership = useCallback(async () => {
     if (!userId) return;
-    const membership = await getMembership(supabaseRef.current(), config.orgId);
+    const { orgId } = await resolveOrg(config);
+    const membership = await getMembership(supabaseRef.current(), orgId);
     setMember((cur) => (cur && cur.userId === userId ? { ...cur, membership } : cur));
-  }, [userId, config.orgId]);
+  }, [userId, config]);
 
   return { load, retry, applyCode, refreshMembership, auth: { user, ready }, profile, membership, actions };
 }
@@ -142,7 +148,8 @@ export function useRegistrationState(rawConfig: SuiteConfig): RegistrationState 
   const [state, setState] = useState<RegistrationState | null>(null);
   useEffect(() => {
     let alive = true;
-    getCatalog(config)
+    resolveOrg(config)
+      .then((c) => getCatalog(c))
       .then((c) => alive && setState(registrationState(c)))
       .catch(() => alive && setState({ kind: "unavailable" }));
     return () => {

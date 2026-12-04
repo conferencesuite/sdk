@@ -11,6 +11,7 @@ import type { Filters, Schedule } from "@conferencesuite/core/schedule/types";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { useAgenda } from "@conferencesuite/react/useAgenda";
+import { useOrgConfig } from "@conferencesuite/react/useOrgConfig";
 import { useMediaQuery } from "@conferencesuite/react/useMediaQuery";
 import { useSchedule } from "@conferencesuite/react/useSchedule";
 import { SessionDialog } from "./SessionDialog";
@@ -101,7 +102,8 @@ function Loaded({ config, schedule }: { config: SuiteConfig; schedule: Schedule 
     setOpenId(id);
   };
 
-  const feed = publicFeedUrl(config);
+  const org = useOrgConfig(config);
+  const feed = org.status === "ready" ? publicFeedUrl(org.config) : null;
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const hasFilters = !!(filters.track || filters.room || filters.text.trim());
   const showing = filtered.length;
@@ -250,11 +252,13 @@ function Loaded({ config, schedule }: { config: SuiteConfig; schedule: Schedule 
           )}
         </p>
         <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0 text-sm">
-          <li>
-            <a className={sch.link} href={webcalUrl(feed)}>
-              Subscribe to the full schedule in your calendar
-            </a>
-          </li>
+          {feed && (
+            <li>
+              <a className={sch.link} href={webcalUrl(feed)}>
+                Subscribe to the full schedule in your calendar
+              </a>
+            </li>
+          )}
           {agenda.feedUrl && (
             <li>
               <a className={sch.link} href={webcalUrl(agenda.feedUrl)}>
@@ -262,11 +266,13 @@ function Loaded({ config, schedule }: { config: SuiteConfig; schedule: Schedule 
               </a>
             </li>
           )}
-          <li>
-            <a className={sch.link} href={feed}>
-              Download the full schedule (.ics)
-            </a>
-          </li>
+          {feed && (
+            <li>
+              <a className={sch.link} href={feed}>
+                Download the full schedule (.ics)
+              </a>
+            </li>
+          )}
         </ul>
       </section>
 

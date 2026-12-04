@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import { CORS, json } from "./support/mock";
+import { CORS, json, ORG } from "./support/mock";
 
 const FORM_ID = "11111111-2222-3333-4444-555555555555";
 
@@ -38,7 +38,7 @@ type Mock = {
 
 async function mockSuite(page: Page, m: Mock = {}) {
   const calls = { checkout: [] as { headers: Record<string, string>; body: Record<string, unknown> }[], submit: [] as { headers: Record<string, string>; body: Record<string, unknown> }[] };
-  await page.route("**/api/org/**", (r) => json(r, 200, { id: "o", url: "https://example.org", name: "Example", shortName: "Example" }));
+  await page.route("**/api/org/**", (r) => json(r, 200, ORG));
   await page.route("**/api/registration/catalog**", (r) => {
     const code = new URL(r.request().url()).searchParams.get("code");
     const ok = !!code && (m.codes ?? ["SPEAK"]).some((c) => c.toLowerCase() === code.toLowerCase());

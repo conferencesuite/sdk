@@ -1,5 +1,5 @@
 import { SuiteError, toSuiteError } from "../errors";
-import type { SuiteConfig } from "../types";
+import type { ResolvedConfig } from "../types";
 import { type Selection, selectionBody } from "./catalog";
 import type { Catalog, CheckoutStatus, Details } from "./types";
 
@@ -27,7 +27,7 @@ async function call(url: string, init: RequestInit, deps: Deps): Promise<Respons
  * `GET /api/registration/catalog`: the tiers and add-ons on sale now, the window (`windowOpen` is decided by
  * the suite) and what embedded checkout needs. A `code` reveals the hidden tiers it unlocks (`codeValid`).
  */
-export async function getCatalog(config: SuiteConfig, code?: string, deps: Deps = {}): Promise<Catalog> {
+export async function getCatalog(config: ResolvedConfig, code?: string, deps: Deps = {}): Promise<Catalog> {
   const qs = new URLSearchParams({ org_id: config.orgId });
   if (code?.trim()) qs.set("code", code.trim());
   const res = await call(`${config.suiteUrl}/api/registration/catalog?${qs}`, {}, deps);
@@ -42,7 +42,7 @@ export async function getCatalog(config: SuiteConfig, code?: string, deps: Deps 
  * guests send their email.
  */
 export async function createFormCheckout(
-  config: SuiteConfig,
+  config: ResolvedConfig,
   input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string; isPublic: boolean },
   deps: Deps = {},
 ): Promise<{ clientSecret: string }> {
@@ -72,7 +72,7 @@ export async function createFormCheckout(
 
 /** `GET /api/stripe/registration-checkout?session_id`: the status of a checkout, for the return page. */
 export async function getCheckoutStatus(
-  config: SuiteConfig,
+  config: ResolvedConfig,
   sessionId: string,
   deps: Deps = {},
 ): Promise<CheckoutStatus> {

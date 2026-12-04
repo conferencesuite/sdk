@@ -7,7 +7,7 @@ describe("core public API", () => {
   it("exports exactly the documented names", () => {
     expect(Object.keys(api).sort()).toEqual(
       [
-        "SuiteError", "toSuiteError",
+        "SuiteError", "toSuiteError", "resolveOrg",
         "checkEmail", "getOrg", "linkAccount", "createAuthService", "createSuiteSession",
         "createFormCheckout", "getCatalog", "getCheckoutStatus", "getMembership", "getProfile",
         "registrationState", "formatDay", "registrationMessage", "isAccountExists",

@@ -5,7 +5,7 @@ import * as api from "../index";
 describe("react public API", () => {
   it("exports exactly the documented names", () => {
     expect(Object.keys(api).sort()).toEqual(
-      ["AuthProvider", "useAuth", "useAgenda", "useSuiteForm", "useRegistration", "useRegistrationActions", "useRegistrationState", "useSchedule"].sort(),
+      ["AuthProvider", "useAuth", "useAgenda", "useOrgConfig", "useSuiteForm", "useRegistration", "useRegistrationActions", "useRegistrationState", "useSchedule"].sort(),
     );
   });
 });
