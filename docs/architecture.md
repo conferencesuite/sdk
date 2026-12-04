@@ -27,9 +27,9 @@ comes before 1.0.
 ## What is here
 
 - `core/auth`, `core/cookie-domain`: sign-in and the shared session cookie (M1).
-- `core/forms`: generic public-form calls (`getPublicForm`, `submitForm`), shared by registration and proposals.
+- `core/forms`: generic public-form calls (`getPublicForm`, `submitForm`) and the file-upload flow (`checkUploads`, `uploadFiles`: check, submit, store in the `submissions` bucket, register; limits are the suite's and are only reported), shared by registration and proposals.
 - `core/registration`: the catalog (`getCatalog`: tiers, add-ons, access codes, the window; labels come from the organisation's data, there are no roles), the selection and its total (`catalog.ts`), the registration form, draft, member prefill, typed guard errors. Checkout sends `tier_offer_id`, `addons` and `code`; the suite decides what is allowed.
 - `core/schedule`: public schedule fetch (ETag), filters and search, agenda conflicts, local-first agenda with 3-way merge, time zones, theme variables (M3c).
 - `react/`: `AuthProvider`, `useRegistration`, `useSchedule`, `useAgenda`, `useStableConfig`, `useMediaQuery`.
 - `next/`: `@conferencesuite/next`: `proxy` (session refresh and optional route protection, uses the shared-cookie domain) and `server` (a Supabase client and `getSuiteUser` for Server Components); the only package that imports `next`.
-- `ui/`: `SuiteAuth`/`AuthDialog`, `RegistrationForm` (details, then `CatalogPicker`: tiers, add-ons with quantity steppers, access code, total; then payment)/`PaymentStatus`/`CheckoutMount`, `ProposalForm` (any public form without file fields; Bearer when signed in), `SchedulePage` (grid, agenda, dialog, print), small badges and CTAs that read the suite's state.
+- `ui/`: `SuiteAuth`/`AuthDialog`, `RegistrationForm` (details, then `CatalogPicker`: tiers, add-ons with quantity steppers, access code, total; then payment)/`PaymentStatus`/`CheckoutMount`, `ProposalForm` (any public form except one with a payment field; file fields are checked with the suite when picked and uploaded after the answers are saved; Bearer when signed in), `SchedulePage` (grid, agenda, dialog, print), small badges and CTAs that read the suite's state.

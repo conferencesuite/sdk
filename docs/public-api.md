@@ -13,7 +13,7 @@ Adding a name is a minor bump; removing or changing one is a breaking change. Pr
 | Config, errors | `SuiteConfig` (`org` short name, `suiteUrl`, optional `cookieDomain`, `registrationFormId`), `resolveOrg`, `ResolvedConfig` (what the calls below take; get it from `resolveOrg`, never build one by hand), `SuiteError`, `toSuiteError` |
 | Auth | `createAuthService`, `AuthService`, `SignInResult`, `SignUpResult`, `createSuiteSession`, `SuiteSession`, `checkEmail`, `getOrg`, `OrgPublic`, `linkAccount` |
 | Registration | `getCatalog`, `createFormCheckout`, `getCheckoutStatus`, `getMembership`, `getProfile`, `registrationState`, `RegistrationState`, `formatDay`, `registrationMessage`, `RegistrationCode`, `isAccountExists`; types `Catalog`, `CatalogTier`, `CatalogAddon`, `CatalogOffer`, `Selection`, `RegistrationWindow`, `Membership`, `CheckoutStatus` |
-| Forms | `getPublicForm`, `submitForm`, `PublicForm`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData` |
+| Forms | `getPublicForm`, `submitForm`, `PublicForm`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData`, `checkUploads`, `uploadFiles`, `FileCheck`, `UploadItem`, `UploadOutcome` |
 | Schedule | `getSchedule`, `getMyAgenda`, `putMyAgenda`, `publicFeedUrl`, `webcalUrl`; types `Schedule`, `ScheduleSession`, `ScheduleRoom`, `ScheduleTrack`, `ScheduleSpeaker`, `ScheduleTheme`, `Filters` |
 | Money, names | `formatMoney`, `toMinor`, `fromMinor`, `CurrencyCode`, `institutionOk`, `nameOk` |
 

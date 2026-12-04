@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
-import { CORS, json, ORG } from "./support/mock";
+import { CORS, json, mockUploads, ORG } from "./support/mock";
 
 const FORM_ID = "22222222-2222-3333-4444-555555555555";
 
@@ -9,7 +9,7 @@ const FIELDS = [
   { id: "q-abs", type: "textarea", title: "Summary", description: "", required: true },
 ];
 
-type Mock = { schema?: unknown[]; allowMultiple?: boolean; emailStatus?: number; submit?: { status: number; body: unknown } };
+type Mock = { isPublic?: boolean; schema?: unknown[]; allowMultiple?: boolean; emailStatus?: number; submit?: { status: number; body: unknown } };
 
 async function mockSuite(page: Page, m: Mock = {}) {
   const submits: { headers: Record<string, string>; body: Record<string, unknown> }[] = [];
@@ -26,7 +26,7 @@ async function mockSuite(page: Page, m: Mock = {}) {
       id: FORM_ID,
       org_id: "o",
       type: "session",
-      meta: { title: "Proposals", public: true },
+      meta: { title: "Proposals", public: m.isPublic ?? true },
       schema: m.schema ?? FIELDS,
       allow_multiple: m.allowMultiple ?? false,
     });
@@ -102,11 +102,122 @@ test.describe("the proposal form", () => {
     await expect(page.getByLabel(/Session title/)).toHaveValue("");
   });
 
-  test("a form with a file field opens on the suite instead of failing", async ({ page }) => {
-    await mockSuite(page, { schema: [...FIELDS, { id: "q-file", type: "dropzone", title: "Slides", description: "", required: false }] });
+  test("a form with a payment field still opens on the suite instead of failing", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, { id: "q-pay", type: "payment", title: "Fee", description: "", required: false }] });
     await page.goto("/proposals");
-    await expect(page.getByText("takes file uploads")).toBeVisible();
+    await expect(page.getByText("takes a payment")).toBeVisible();
     await expect(page.getByRole("link", { name: "Open the form" })).toHaveAttribute("href", /\/form\/22222222/);
+  });
+});
+
+const FILE_FIELD = { id: "q-file", type: "dropzone", title: "Slides", description: "", helperText: "PDF or PowerPoint", required: false };
+const PDF = { name: "slides.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 test") };
+const axe = async (page: Page) => expect((await new AxeBuilder({ page }).include("#submit").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+test.describe("file fields", () => {
+  test("a guest picks a file: it is checked, submitted, stored and registered, with no axe violations", async ({ page }) => {
+    const submits = await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    const up = await mockUploads(page);
+    await page.goto("/proposals");
+    const input = page.getByLabel("Slides");
+    await expect(page.getByText("PDF or PowerPoint")).toBeVisible();
+    await axe(page);
+    await input.setInputFiles(PDF);
+    await expect(page.getByRole("status").filter({ hasText: "Attached: slides.pdf" })).toBeVisible();
+    expect(up.checks[0].body).toEqual({ form_id: FORM_ID, files: [{ name: "slides.pdf", size: PDF.buffer.length }] });
+    await axe(page);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    // The file field carries its slot; the files go to <org>/<submission>/<slot>
+    expect(submits[0].body.data).toContainEqual({ id: "q-file", title: "Slides", value: "0" });
+    expect(up.stored).toHaveLength(1);
+    expect(up.stored[0]).toMatch(/^[0-9a-f-]{36}\/sub-1\/0$/);
+    expect(up.registered[0].body).toEqual({ submission_id: "sub-1", updates: [{ index: 0, path: up.stored[0] }] });
+    await expect(page.getByText("some files could not be attached")).toHaveCount(0);
+    await axe(page);
+  });
+
+  test("submits without a file when none is picked (optional field)", async ({ page }) => {
+    const submits = await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    const up = await mockUploads(page);
+    await page.goto("/proposals");
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    expect(submits[0].body.data).toContainEqual({ id: "q-file", title: "Slides", value: "" });
+    expect(up.stored).toHaveLength(0);
+    expect(up.registered).toHaveLength(0);
+  });
+
+  test("a file the suite turns away shows its message, is not attached, and a required field then blocks submit", async ({ page }) => {
+    const submits = await mockSuite(page, { schema: [...FIELDS, { ...FILE_FIELD, required: true }] });
+    await mockUploads(page, { check: () => ({ ok: false, reason: "too_large", message: "This file is too large. The limit is 5 MB per file." }) });
+    await page.goto("/proposals");
+    await page.getByLabel(/Slides/).setInputFiles(PDF);
+    await expect(page.getByRole("alert").filter({ hasText: "too large. The limit is 5 MB" })).toBeVisible();
+    await expect(page.getByLabel(/Slides/)).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByRole("button", { name: /Remove/ })).toHaveCount(0);
+    await axe(page);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Please fix" })).toBeFocused();
+    expect(submits).toHaveLength(0);
+    await axe(page);
+  });
+
+  test("a file can be removed with the keyboard", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    await mockUploads(page);
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    const remove = page.getByRole("button", { name: "Remove slides.pdf" });
+    await remove.focus();
+    await page.keyboard.press("Enter");
+    await expect(remove).toHaveCount(0);
+    await expect(page.getByLabel("Slides")).toBeFocused();
+  });
+
+  test("the answers are saved even when storage refuses the file, and the person is told which file", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    const up = await mockUploads(page, { storageStatus: 403 });
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    await expect(page.getByRole("alert").filter({ hasText: "Slides: " })).toBeVisible();
+    expect(up.registered).toHaveLength(0);
+    await axe(page);
+  });
+
+  test("the suite's registration check can still turn a stored file away", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    await mockUploads(page, { register: () => ({ uploads: [null], rejected: [{ name: "File 1", message: "This form can't accept more files right now." }] }) });
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Slides: This form can't accept more files right now." })).toBeVisible();
+  });
+
+  test("signed out on a members-only form: a clear message instead of a broken control, with no axe violations", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, FILE_FIELD], isPublic: false });
+    await page.goto("/proposals");
+    await expect(page.getByText("Sign in to attach files.")).toBeVisible();
+    await expect(page.locator('input[type="file"]')).toHaveCount(0);
+    await axe(page);
+    await page.getByRole("status").filter({ hasText: "Sign in to attach files" }).getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  });
+
+  test("if the suite refuses the check for a signed-out person, the message is the same", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    await mockUploads(page, { checkStatus: 403 });
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await expect(page.getByRole("alert").filter({ hasText: "Sign in to attach files." })).toBeVisible();
+    await axe(page);
   });
 });
 
@@ -160,5 +271,26 @@ test.describe("signed in", () => {
     expect(submits).toHaveLength(1);
     expect(submits[0].headers.authorization).toBe("Bearer member-token");
     expect(submits[0].body.user_json).toBeUndefined();
+  });
+  test("a signed-in member's file goes through the check and storage with their token", async ({ page }) => {
+    const submits = await mockSuite(page, { emailStatus: 200, schema: [...FIELDS, FILE_FIELD], isPublic: false });
+    const up = await mockUploads(page);
+    const storageAuth: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/storage/v1/object/submissions/")) storageAuth.push(r.headers().authorization ?? "");
+    });
+    await signIn(page);
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await expect(page.getByRole("status").filter({ hasText: "Attached: slides.pdf" })).toBeVisible();
+    expect(up.checks[0].headers.authorization).toBe("Bearer member-token");
+    await page.getByLabel(/Session title/).fill("Weaving numbers");
+    await page.getByLabel(/Summary/).fill("How the loom inspired the engine.");
+    await axe(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    expect(submits[0].headers.authorization).toBe("Bearer member-token");
+    expect(up.stored).toHaveLength(1);
+    expect(storageAuth[0]).toBe("Bearer member-token");
   });
 });

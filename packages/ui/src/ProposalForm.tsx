@@ -16,9 +16,11 @@ import {
 } from "@conferencesuite/core/registration/validation";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
+import { dropzoneSlots, fileSubmissionData, validateFiles } from "@conferencesuite/core/forms/upload";
 import { useSuiteForm } from "@conferencesuite/react/useProposalForm";
 import { ui } from "./classes";
 import { FieldInput } from "./fields";
+import { FileField } from "./FileField";
 
 const EMPTY: Details = {
   fname: "",
@@ -31,7 +33,8 @@ const EMPTY: Details = {
  * A public suite form rendered in place, for people with or without an account:
  * signed in, the entry joins their account (and the suite emails a confirmation);
  * as a guest, an email that has an account is asked to sign in first. File fields
- * aren't rendered here yet: a form that has one falls back to `fallbackUrl`.
+ * are checked with the suite when picked and uploaded after the answers are saved;
+ * only a payment field still falls back to `fallbackUrl`.
  */
 export function ProposalForm({
   config,
@@ -66,11 +69,11 @@ export function ProposalForm({
     );
   }
   const fields = load.form.schema ?? [];
-  if (fields.some((f) => f.type === "dropzone" || f.type === "payment")) {
+  if (fields.some((f) => f.type === "payment")) {
     return (
       <div role="status" className={ui.statusInfo}>
         <div>
-          <p>This form takes file uploads, so it opens on Conference Suite.</p>
+          <p>This form takes a payment, so it opens on Conference Suite.</p>
           <a href={fallbackUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm mt-2">
             Open the form
           </a>
@@ -78,18 +81,20 @@ export function ProposalForm({
       </div>
     );
   }
-  return <Filled config={config} fields={fields} allowMultiple={!!load.form.allow_multiple} form={form} />;
+  return <Filled config={config} fields={fields} allowMultiple={!!load.form.allow_multiple} isPublic={!!load.form.meta.public} form={form} />;
 }
 
 function Filled({
   config,
   fields,
   allowMultiple,
+  isPublic,
   form,
 }: {
   config: SuiteConfig;
   fields: FormField[];
   allowMultiple: boolean;
+  isPublic: boolean;
   form: ReturnType<typeof useSuiteForm>;
 }) {
   const auth = useAuth();
@@ -101,10 +106,14 @@ function Filled({
     details: {},
     values: {},
   });
+  const [files, setFiles] = useState<Record<string, File | null>>({});
+  const [progress, setProgress] = useState<string>();
+  const [fileProblems, setFileProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [hasAccount, setHasAccount] = useState(false);
   const [done, setDone] = useState(0);
+  const dropzones = useMemo(() => fields.filter((f) => f.type === "dropzone"), [fields]);
   const summaryRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLHeadingElement>(null);
   const uid = useId();
@@ -139,13 +148,15 @@ function Filled({
     return found;
   }
 
+  const picked = () => new Set(Object.keys(files).filter((k) => files[k]));
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const account = await lookupEmail();
     // Signed in, the suite knows who this is from the token: no details to check or send
     const found = {
       details: signedIn ? {} : validateDetails(details),
-      values: validateValues(askable, values),
+      values: { ...validateValues(askable, values), ...validateFiles(fields, picked()) },
     };
     if (account) found.details.email = "That email already has an account. Sign in to continue.";
     setErrors(found);
@@ -156,8 +167,17 @@ function Filled({
     setBusy(true);
     setFailure(null);
     try {
-      await form.submit(buildSubmissionData(fields, values), signedIn ? undefined : details);
+      const slots = dropzoneSlots(fields);
+      const items = Object.entries(files).flatMap(([id, file]) => (file ? [{ slot: slots.get(id)!, file }] : []));
+      const titleOf = (slot: number) => dropzones.find((f) => slots.get(f.id) === slot)?.title ?? "A file";
+      const result = await form.submit(
+        [...buildSubmissionData(fields, values), ...fileSubmissionData(fields, picked())],
+        signedIn ? undefined : details,
+        items.length ? { items, onProgress: (n, total) => setProgress(n < total ? `Uploading files: ${n} of ${total} done` : undefined) } : undefined,
+      );
+      setFileProblems((result.uploads?.failed ?? []).map((f) => `${titleOf(f.slot)}: ${f.message}`));
       setValues({});
+      setFiles({});
       setErrors({ details: {}, values: {} });
       setDone((n) => n + 1);
     } catch (err) {
@@ -167,6 +187,7 @@ function Filled({
       }
       setFailure(registrationMessage(err));
     } finally {
+      setProgress(undefined);
       setBusy(false);
     }
   }
@@ -178,6 +199,18 @@ function Filled({
           <h2 ref={doneRef} tabIndex={-1} className="text-2xl outline-none">
             We received your submission
           </h2>
+          {fileProblems.length > 0 && (
+            <div role="alert" className={ui.statusError}>
+              <div>
+                <p className="font-semibold">Your answers are saved, but some files could not be attached:</p>
+                <ul className="list-disc pl-5">
+                  {fileProblems.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
           <p>
             {signedIn
               ? "It is saved to your account, and we emailed you a confirmation."
@@ -276,15 +309,28 @@ function Filled({
             {text("institution", "Institution", { auto: "organization" })}
           </>
         )}
-        {askable.map((f) => (
-          <FieldInput
-            key={f.id}
-            field={f}
-            value={values[f.id]}
-            error={errors.values[f.id]}
-            onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))}
-          />
-        ))}
+        {fields
+          .filter((f) => isAskable(f) || f.type === "dropzone")
+          .map((f) =>
+            f.type === "dropzone" ? (
+              <FileField
+                key={f.id}
+                title={f.title}
+                description={f.description}
+                helperText={f.helperText}
+                required={f.required}
+                error={errors.values[f.id]}
+                file={files[f.id] ?? null}
+                canAttach={signedIn || isPublic}
+                onSignIn={() => auth.open("signin")}
+                check={async (file) => (await form.checkFiles([{ name: file.name, size: file.size }]))[0] ?? { name: file.name, ok: true }}
+                onChange={(file) => setFiles((cur) => ({ ...cur, [f.id]: file }))}
+                progress={busy ? progress : undefined}
+              />
+            ) : (
+              <FieldInput key={f.id} field={f} value={values[f.id]} error={errors.values[f.id]} onChange={(v) => setValues((cur) => ({ ...cur, [f.id]: v }))} />
+            ),
+          )}
         {failure && (
           <p role="alert" className={ui.statusError}>
             {failure}

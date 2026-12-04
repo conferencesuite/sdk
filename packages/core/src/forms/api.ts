@@ -6,7 +6,7 @@ import type { PublicForm } from "./types";
 type Fetch = typeof fetch;
 export type Deps = { fetch?: Fetch; token?: string | null };
 
-async function call(url: string, init: RequestInit, deps: Deps): Promise<Response> {
+export async function call(url: string, init: RequestInit, deps: Deps): Promise<Response> {
   const headers = new Headers(init.headers);
   // A Bearer token makes the suite treat the caller as the signed-in member
   if (deps.token) headers.set("Authorization", `Bearer ${deps.token}`);
