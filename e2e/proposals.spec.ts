@@ -129,11 +129,18 @@ test.describe("file fields", () => {
     await fill(page);
     await page.getByRole("button", { name: "Submit", exact: true }).click();
     await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
-    // The file field carries its slot; the files go to <org>/<submission>/<slot>
+    // The file field carries its slot; the suite signs a URL for it and the browser PUTs the bytes there
     expect(submits[0].body.data).toContainEqual({ id: "q-file", title: "Slides", value: "0" });
-    expect(up.stored).toHaveLength(1);
-    expect(up.stored[0]).toMatch(/^[0-9a-f-]{36}\/sub-1\/0$/);
-    expect(up.registered[0].body).toEqual({ submission_id: "sub-1", updates: [{ index: 0, path: up.stored[0] }] });
+    expect(up.signs[0].body).toEqual({ form_id: FORM_ID, submission_id: "sub-1", files: [{ slot: 0, name: "slides.pdf", size: PDF.buffer.length, content_type: "application/pdf" }] });
+    expect(up.puts).toHaveLength(1);
+    expect(up.puts[0].method).toBe("PUT");
+    expect(up.puts[0].url).toMatch(/^https:\/\/r2\.test\/[0-9a-f-]{36}\/sub-1\/0\?/);
+    expect(up.puts[0].headers["content-type"]).toBe("application/pdf");
+    // The signature is in the URL: no session reaches the storage
+    expect(up.puts[0].headers.authorization).toBeUndefined();
+    // Playwright's WebKit does not expose a Blob body sent by XHR to a route (reads as 0 bytes), so the byte count is checked on the other engines
+    if (test.info().project.name !== "webkit") expect(up.puts[0].size).toBe(PDF.buffer.length);
+    expect(up.registered[0].body).toEqual({ submission_id: "sub-1", updates: [{ index: 0, path: up.puts[0].url.replace("https://r2.test/", "").split("?")[0] }] });
     await expect(page.getByText("some files could not be attached")).toHaveCount(0);
     await axe(page);
   });
@@ -146,7 +153,8 @@ test.describe("file fields", () => {
     await page.getByRole("button", { name: "Submit", exact: true }).click();
     await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
     expect(submits[0].body.data).toContainEqual({ id: "q-file", title: "Slides", value: "" });
-    expect(up.stored).toHaveLength(0);
+    expect(up.signs).toHaveLength(0);
+    expect(up.puts).toHaveLength(0);
     expect(up.registered).toHaveLength(0);
   });
 
@@ -180,7 +188,7 @@ test.describe("file fields", () => {
 
   test("the answers are saved even when storage refuses the file, and the person is told which file", async ({ page }) => {
     await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
-    const up = await mockUploads(page, { storageStatus: 403 });
+    const up = await mockUploads(page, { put: () => 403 });
     await page.goto("/proposals");
     await page.getByLabel("Slides").setInputFiles(PDF);
     await fill(page);
@@ -188,7 +196,83 @@ test.describe("file fields", () => {
     await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
     await expect(page.getByRole("alert").filter({ hasText: "Slides: " })).toBeVisible();
     expect(up.registered).toHaveLength(0);
+    await expect(page.getByRole("button", { name: "Try these files again" })).toBeVisible();
     await axe(page);
+  });
+
+  test("a file the suite will not sign is reported in its words, and nothing is sent to storage", async ({ page }) => {
+    const submits = await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    const up = await mockUploads(page, { sign: () => ({ ok: false, reason: "storage_full", message: "This form can't take more files." }) });
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    await expect(page.getByRole("alert").filter({ hasText: "Slides: This form can't take more files." })).toBeVisible();
+    expect(submits).toHaveLength(1);
+    expect(up.puts).toHaveLength(0);
+    expect(up.registered).toHaveLength(0);
+    await axe(page);
+  });
+
+  test("a failed PUT can be retried from the confirmation, and the retry attaches the file", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    // The first PUT fails, the second works
+    const up = await mockUploads(page, { put: (n) => (n === 1 ? 500 : 200) });
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Slides: " })).toBeVisible();
+    expect(up.registered).toHaveLength(0);
+    await axe(page);
+    const retry = page.getByRole("button", { name: "Try these files again" });
+    await retry.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "Your files are attached." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    await expect(page.getByRole("alert").filter({ hasText: "Slides: " })).toHaveCount(0);
+    expect(up.signs).toHaveLength(2);
+    expect(up.signs[1].body).toMatchObject({ submission_id: "sub-1" });
+    expect(up.puts).toHaveLength(2);
+    expect(up.registered).toHaveLength(1);
+    await axe(page);
+  });
+
+  test("upload progress is announced in a polite live region while the file is sent, with no axe violations", async ({ page }) => {
+    await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const up = await mockUploads(page, { gate });
+    await page.goto("/proposals");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    const status = page.getByRole("status").filter({ hasText: "Uploading files: 0 of 1 done" });
+    await expect(status).toBeVisible();
+    await expect(status).toHaveAttribute("aria-live", "polite");
+    await axe(page);
+    release();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    expect(up.registered).toHaveLength(1);
+  });
+
+  test("a short name in place of the id: the form is asked for by it, and everything after uses the id it returned", async ({ page }) => {
+    const submits = await mockSuite(page, { schema: [...FIELDS, FILE_FIELD] });
+    const up = await mockUploads(page);
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "GET" && r.url().includes("/api/form?")) asked.push(new URL(r.url()).searchParams.get("id") ?? "");
+    });
+    await page.goto("/proposals/call-for-papers");
+    await page.getByLabel("Slides").setInputFiles(PDF);
+    await fill(page);
+    await page.getByRole("button", { name: "Submit", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
+    expect(asked).toEqual(["call-for-papers"]);
+    expect(up.checks[0].body).toMatchObject({ form_id: FORM_ID });
+    expect(up.signs[0].body).toMatchObject({ form_id: FORM_ID });
+    expect(submits[0].body.id).toBe(FORM_ID);
   });
 
   test("the suite's registration check can still turn a stored file away", async ({ page }) => {
@@ -272,13 +356,9 @@ test.describe("signed in", () => {
     expect(submits[0].headers.authorization).toBe("Bearer member-token");
     expect(submits[0].body.user_json).toBeUndefined();
   });
-  test("a signed-in member's file goes through the check and storage with their token", async ({ page }) => {
+  test("a signed-in member's file goes through the check and the signing with their token, and to storage with none", async ({ page }) => {
     const submits = await mockSuite(page, { emailStatus: 200, schema: [...FIELDS, FILE_FIELD], isPublic: false });
     const up = await mockUploads(page);
-    const storageAuth: string[] = [];
-    page.on("request", (r) => {
-      if (r.url().includes("/storage/v1/object/submissions/")) storageAuth.push(r.headers().authorization ?? "");
-    });
     await signIn(page);
     await page.goto("/proposals");
     await page.getByLabel("Slides").setInputFiles(PDF);
@@ -290,7 +370,8 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "Submit", exact: true }).click();
     await expect(page.getByRole("heading", { name: "We received your submission" })).toBeFocused();
     expect(submits[0].headers.authorization).toBe("Bearer member-token");
-    expect(up.stored).toHaveLength(1);
-    expect(storageAuth[0]).toBe("Bearer member-token");
+    expect(up.signs[0].headers.authorization).toBe("Bearer member-token");
+    expect(up.puts).toHaveLength(1);
+    expect(up.puts[0].headers.authorization).toBeUndefined();
   });
 });

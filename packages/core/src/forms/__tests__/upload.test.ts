@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { resolved } from "../../__tests__/fixtures";
 import { SuiteError } from "../../errors";
 import type { FormField } from "../../registration/types";
-import { type StorageLike, checkUploads, dropzoneSlots, fileSubmissionData, uploadFiles, validateFiles } from "../upload";
+import { type PutFile, checkUploads, dropzoneSlots, fileSubmissionData, signUploads, uploadFiles, validateFiles } from "../upload";
 
 const config = resolved();
 const reply = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
@@ -39,6 +39,10 @@ describe("checkUploads", () => {
     expect(JSON.parse(init.body)).toEqual({ form_id: "form-1", files: [{ name: "a.pdf", size: 9 }] });
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer t");
   });
+  it("reads the answer under `files` as well as `results`", async () => {
+    const fetch = vi.fn().mockResolvedValue(reply(200, { files: [{ name: "a.pdf", ok: true }] }));
+    expect(await checkUploads(config, "f", [{ name: "a.pdf", size: 1 }], { fetch })).toEqual([{ name: "a.pdf", ok: true }]);
+  });
   it("types a refusal for signed-out people", async () => {
     const fetch = vi.fn().mockResolvedValue(reply(403, { message: "Forbidden" }));
     await expect(checkUploads(config, "f", [{ name: "a", size: 1 }], { fetch })).rejects.toMatchObject({ code: "sign_in_to_upload", status: 403 });
@@ -54,53 +58,112 @@ describe("checkUploads", () => {
   });
 });
 
-function storage(results: Record<string, { ok: boolean; message?: string }>) {
-  const upload = vi.fn(async (path: string) => {
-    const r = results[path] ?? { ok: true };
-    return r.ok ? { data: { path }, error: null } : { data: null, error: { message: r.message ?? "boom" } };
+const blob = (name = "a.pdf", body = "x") => Object.assign(new Blob([body]), { name });
+const signed = (slot: number) => ({ slot, ok: true, url: `https://r2.test/o/s/${slot}?sig=1`, method: "PUT", headers: { "content-type": "application/pdf" }, expires_in: 300 });
+const base = { orgId: "o", formId: "f", submissionId: "s" };
+
+describe("signUploads", () => {
+  it("posts the slots with names, sizes and content types, with the token", async () => {
+    const fetch = vi.fn().mockResolvedValue(reply(200, { uploads: [signed(0)] }));
+    const out = await signUploads(config, { formId: "f", submissionId: "s", files: [{ slot: 0, name: "a.pdf", size: 3, contentType: "application/pdf" }, { slot: 1, name: "b", size: 1 }] }, { fetch, token: "t" });
+    expect(out).toEqual([signed(0)]);
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe("https://suite.test/api/form/upload/sign");
+    expect(JSON.parse(init.body)).toEqual({
+      form_id: "f",
+      submission_id: "s",
+      files: [{ slot: 0, name: "a.pdf", size: 3, content_type: "application/pdf" }, { slot: 1, name: "b", size: 1 }],
+    });
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer t");
   });
-  return { upload, storage: { from: vi.fn(() => ({ upload })) } as unknown as StorageLike };
+  it("types the same refusals as the check", async () => {
+    const f = (status: number) => vi.fn().mockResolvedValue(reply(status, {}));
+    await expect(signUploads(config, { formId: "f", submissionId: "s", files: [] }, { fetch: f(403) })).rejects.toMatchObject({ code: "sign_in_to_upload" });
+    await expect(signUploads(config, { formId: "f", submissionId: "s", files: [] }, { fetch: f(402) })).rejects.toMatchObject({ code: "uploads_closed" });
+  });
+});
+
+/** The suite: sign answers per slot, register answers once */
+function suite(o: { sign?: (slots: number[]) => unknown[]; register?: unknown | number } = {}) {
+  return vi.fn().mockImplementation(async (url: string, init: RequestInit) => {
+    const body = JSON.parse(init.body as string);
+    if (url.endsWith("/upload/sign")) return reply(200, { uploads: o.sign ? o.sign(body.files.map((f: { slot: number }) => f.slot)) : body.files.map((f: { slot: number }) => signed(f.slot)) });
+    if (typeof o.register === "number") return reply(o.register, { message: "Internal server error" });
+    return reply(200, o.register ?? { uploads: body.updates.reduce((a: (string | null)[], u: { index: number; path: string }) => Object.assign(a, { [u.index]: u.path }), []), rejected: [] });
+  });
 }
-const blob = (name = "a.pdf") => Object.assign(new Blob(["x"]), { name });
 
 describe("uploadFiles", () => {
-  it("stores at <org>/<submission>/<slot> in the submissions bucket, then registers the paths", async () => {
-    const { upload, storage: s } = storage({});
-    const fetch = vi.fn().mockResolvedValue(reply(200, { uploads: ["o/s/0", "o/s/1"], rejected: [] }));
+  it("signs, PUTs each file to its URL with exactly the signed headers, then registers <org>/<submission>/<slot>", async () => {
+    const fetch = suite();
+    const put = vi.fn<PutFile>().mockResolvedValue();
     const progress = vi.fn();
-    const out = await uploadFiles(config, { orgId: "o", submissionId: "s", items: [{ slot: 0, file: blob() }, { slot: 1, file: blob() }], onProgress: progress }, { fetch, storage: s });
-    expect(s.from).toHaveBeenCalledWith("submissions");
-    expect(upload.mock.calls.map((c) => c[0]).sort()).toEqual(["o/s/0", "o/s/1"]);
-    expect((upload.mock.calls[0] as unknown[])[2]).toEqual({ upsert: true });
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ submission_id: "s", updates: [{ index: 0, path: "o/s/0" }, { index: 1, path: "o/s/1" }] });
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }, { slot: 1, file: blob() }], onProgress: progress }, { fetch, put });
+    expect(put.mock.calls.map((c) => c[0].url).sort()).toEqual(["https://r2.test/o/s/0?sig=1", "https://r2.test/o/s/1?sig=1"]);
+    expect(put.mock.calls[0][0]).toMatchObject({ method: "PUT", headers: { "content-type": "application/pdf" } });
+    const register = fetch.mock.calls.find(([u]) => u.endsWith("/api/form/upload"))!;
+    expect(JSON.parse(register[1].body as string)).toEqual({ submission_id: "s", updates: [{ index: 0, path: "o/s/0" }, { index: 1, path: "o/s/1" }] });
     expect(out).toEqual({ saved: [0, 1], failed: [] });
-    expect(progress).toHaveBeenLastCalledWith(2, 2);
+    expect(progress).toHaveBeenLastCalledWith({ filesDone: 2, filesTotal: 2, loaded: 2, total: 2 });
   });
-  it("reports a storage failure per slot and registers the rest", async () => {
-    const { storage: s } = storage({ "o/s/0": { ok: false, message: "denied" } });
-    const fetch = vi.fn().mockResolvedValue(reply(200, { uploads: [null, "o/s/1"], rejected: [] }));
-    const out = await uploadFiles(config, { orgId: "o", submissionId: "s", items: [{ slot: 0, file: blob() }, { slot: 1, file: blob() }] }, { fetch, storage: s });
+  it("reports byte progress from the sender", async () => {
+    const put = vi.fn<PutFile>(async ({ onProgress }) => {
+      onProgress?.(5, 10);
+    });
+    const progress = vi.fn();
+    await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob("a", "0123456789") }], onProgress: progress }, { fetch: suite(), put });
+    expect(progress).toHaveBeenCalledWith({ filesDone: 0, filesTotal: 1, loaded: 5, total: 10 });
+  });
+  it("tells a file the suite will not sign apart from the rest, in the suite's words, and sends the others", async () => {
+    const fetch = suite({ sign: () => [{ slot: 0, ok: false, reason: "too_large", message: "Too big." }, signed(1)] });
+    const put = vi.fn<PutFile>().mockResolvedValue();
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }, { slot: 1, file: blob() }] }, { fetch, put });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(out).toEqual({ saved: [1], failed: [{ slot: 0, message: "Too big.", reason: "too_large" }] });
+  });
+  it("fails a file whose PUT fails (and still registers the rest), so it can be tried again", async () => {
+    const fetch = suite();
+    const put = vi.fn<PutFile>(async ({ url }) => {
+      if (url.includes("/0?")) throw new SuiteError("x", "storage_failed", 403);
+    });
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }, { slot: 1, file: blob() }] }, { fetch, put });
     expect(out.saved).toEqual([1]);
-    expect(out.failed).toEqual([{ slot: 0, message: "denied" }]);
-    expect(JSON.parse(fetch.mock.calls[0][1].body).updates).toEqual([{ index: 1, path: "o/s/1" }]);
+    expect(out.failed).toEqual([{ slot: 0, message: "The file server did not accept this file. Try again.", reason: "upload_failed" }]);
+    const register = fetch.mock.calls.find(([u]) => u.endsWith("/api/form/upload"))!;
+    expect(JSON.parse(register[1].body as string).updates).toEqual([{ index: 1, path: "o/s/1" }]);
+    // Retrying just that slot works
+    const again = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }] }, { fetch, put: vi.fn<PutFile>().mockResolvedValue() });
+    expect(again).toEqual({ saved: [0], failed: [] });
+  });
+  it("says it could not reach the file server on a network failure", async () => {
+    const put = vi.fn<PutFile>().mockRejectedValue(new SuiteError("x", "network"));
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }] }, { fetch: suite(), put });
+    expect(out.failed[0].message).toMatch(/could not reach the file server/);
   });
   it("shows the suite's own words when it turns a file away on registration", async () => {
-    const { storage: s } = storage({});
-    const fetch = vi.fn().mockResolvedValue(reply(200, { uploads: [null], rejected: [{ name: "File 1", message: "Larger than the limit." }] }));
-    const out = await uploadFiles(config, { orgId: "o", submissionId: "s", items: [{ slot: 0, file: blob() }] }, { fetch, storage: s });
-    expect(out).toEqual({ saved: [], failed: [{ slot: 0, message: "Larger than the limit." }] });
+    const fetch = suite({ register: { uploads: [null], rejected: [{ name: "File 1", message: "Larger than the limit." }] } });
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }] }, { fetch, put: vi.fn<PutFile>().mockResolvedValue() });
+    expect(out).toEqual({ saved: [], failed: [{ slot: 0, message: "Larger than the limit.", reason: "rejected" }] });
   });
-  it("does not call the suite when nothing was stored", async () => {
-    const { storage: s } = storage({ "o/s/0": { ok: false } });
-    const fetch = vi.fn();
-    const out = await uploadFiles(config, { orgId: "o", submissionId: "s", items: [{ slot: 0, file: blob() }] }, { fetch, storage: s });
-    expect(fetch).not.toHaveBeenCalled();
+  it("does not register when nothing was stored", async () => {
+    const fetch = suite();
+    const put = vi.fn<PutFile>().mockRejectedValue(new SuiteError("x", "network"));
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }] }, { fetch, put });
+    expect(fetch.mock.calls.some(([u]) => u.endsWith("/api/form/upload"))).toBe(false);
     expect(out.failed).toHaveLength(1);
   });
+  it("fails every slot (never throws) when signing is refused", async () => {
+    const fetch = vi.fn().mockResolvedValue(reply(403, { message: "Forbidden" }));
+    const put = vi.fn<PutFile>();
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }, { slot: 1, file: blob() }] }, { fetch, put });
+    expect(put).not.toHaveBeenCalled();
+    expect(out.failed).toEqual([
+      { slot: 0, message: "Sign in to attach files.", reason: "sign_in_to_upload" },
+      { slot: 1, message: "Sign in to attach files.", reason: "sign_in_to_upload" },
+    ]);
+  });
   it("fails every stored slot (never throws) when registering fails", async () => {
-    const { storage: s } = storage({});
-    const fetch = vi.fn().mockResolvedValue(reply(500, { message: "Internal server error" }));
-    const out = await uploadFiles(config, { orgId: "o", submissionId: "s", items: [{ slot: 0, file: blob() }] }, { fetch, storage: s });
-    expect(out).toEqual({ saved: [], failed: [{ slot: 0, message: "Internal server error" }] });
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }] }, { fetch: suite({ register: 500 }), put: vi.fn<PutFile>().mockResolvedValue() });
+    expect(out).toEqual({ saved: [], failed: [{ slot: 0, message: "Internal server error", reason: "register_failed" }] });
   });
 });

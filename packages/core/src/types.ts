@@ -9,7 +9,7 @@ export type SuiteConfig = {
   suiteUrl: string;
   /** Explicit shared-cookie domain, e.g. "example.org". Omit to derive it from the org's base_url. */
   cookieDomain?: string;
-  /** The suite `registration` form people fill in (a form with a payment field). Interim: replaced by "the active registration form" lookup when the suite has form archival. */
+  /** The suite `registration` form people fill in (a form with a payment field), by id (UUID) or short name; the SDK keeps the id the suite returns. Interim: replaced by "the active registration form" lookup when the suite has form archival. */
   registrationFormId?: string;
 };
 

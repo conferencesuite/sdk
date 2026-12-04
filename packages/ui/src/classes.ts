@@ -29,6 +29,7 @@ export const ui = {
     "flex items-center rounded-field px-3 py-2 text-sm cursor-pointer data-[highlighted]:bg-base-200 outline-none",
   select: "select select-bordered w-full",
   fileInput: "file-input file-input-bordered w-full",
+  progress: "progress progress-primary w-full",
   textarea: "textarea textarea-bordered w-full min-h-28",
   secondary: "btn btn-ghost",
   section: "card card-border bg-base-100/80 backdrop-blur-md",
