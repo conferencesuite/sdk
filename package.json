@@ -19,7 +19,8 @@
     "build:example": "yarn workspace @conferencesuite/example-next build",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:cross": "playwright test",
-    "release:dry-run": "yarn build && DRY_RUN=1 node scripts/publish.mjs"
+    "release:dry-run": "yarn build && DRY_RUN=1 node scripts/publish.mjs",
+    "openapi:check": "node scripts/check-openapi.mjs"
   },
   "devDependencies": {
     "@ark-ui/react": "^5.40.0",

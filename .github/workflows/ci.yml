@@ -38,6 +38,8 @@ jobs:
         run: yarn treeshake
       - name: Licenses of what we ship
         run: yarn licenses
+      - name: The published API spec has nothing administrative
+        run: yarn openapi:check
 
   # The example site (examples/next) on the built packages, against a mocked suite: axe, keyboard and
   # flow tests in each engine. A long-lived test suite later replaces the mocks for contract and end-to-end runs.
