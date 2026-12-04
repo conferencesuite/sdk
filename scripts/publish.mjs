@@ -46,7 +46,7 @@ for (const { dir, manifest } of ordered) {
   const tarball = path.join(out, `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`);
   execFileSync("yarn", ["pack", "--out", tarball], { cwd: dir, stdio: "inherit" });
   const args = ["publish", tarball, "--access", "public"];
-  // npm only accepts provenance from a public repository; release.yml sets PUBLISH_PROVENANCE=false until it is public.
+  // npm only accepts provenance from a public repository. PUBLISH_PROVENANCE=false is an opt-out for a private or forked run.
   if (inCi && process.env.PUBLISH_PROVENANCE !== "false") args.push("--provenance");
   if (dryRun) args.push("--dry-run");
   console.log(`${dryRun ? "dry run " : "publish "} ${name}@${version}`);
