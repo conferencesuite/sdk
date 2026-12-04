@@ -31,12 +31,21 @@ function parse(body: unknown): OrgResponse {
 const TTL_MS = 10 * 60_000;
 const TIMEOUT_MS = 5_000;
 const cache = new Map<string, { at: number; value: Promise<ResolvedConfig> }>();
+// The same answers, readable without waiting, for code that renders once they exist
+const settled = new Map<string, { at: number; value: ResolvedConfig }>();
 
 const keyOf = (config: SuiteConfig) => `${config.suiteUrl}|${config.org.toLowerCase()}`;
 
 /** Forget what was resolved (tests, or after a failure you want retried now). */
 export function resetOrgCache(): void {
   cache.clear();
+  settled.clear();
+}
+
+/** The org if it was already resolved (and is still fresh), else null. Never asks the suite. */
+export function peekOrg(config: SuiteConfig, now: () => number = Date.now): ResolvedConfig | null {
+  const hit = settled.get(keyOf(config));
+  return hit && now() - hit.at < TTL_MS ? { ...hit.value, ...config } : null;
 }
 
 async function load(config: SuiteConfig, doFetch: Fetch): Promise<ResolvedConfig> {
@@ -80,6 +89,7 @@ export function resolveOrg(config: SuiteConfig, doFetch: Fetch = fetch, now: () 
   if (hit && now() - hit.at < TTL_MS) return hit.value.then((v) => ({ ...v, ...config }));
   const value = load(config, doFetch);
   cache.set(key, { at: now(), value });
+  void value.then((v) => settled.set(key, { at: now(), value: v }), () => {});
   value.catch(() => {
     if (cache.get(key)?.value === value) cache.delete(key);
   });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetOrgCache, resolveOrg } from "../org";
+import { peekOrg, resetOrgCache, resolveOrg } from "../org";
 import type { SuiteConfig } from "../types";
 
 const config: SuiteConfig = { org: "Org-One", suiteUrl: "https://suite.test", cookieDomain: "example.org" };
@@ -72,6 +72,19 @@ describe("resolveOrg", () => {
     await expect(resolveOrg(config, offline as unknown as typeof fetch)).rejects.toMatchObject({ code: "network" });
     const f = vi.fn(() => ok());
     await expect(resolveOrg(config, f as unknown as typeof fetch)).resolves.toMatchObject({ orgId: body.id });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("peekOrg gives a resolved org without asking, and nothing before or after it is fresh", async () => {
+    const f = vi.fn(() => ok());
+    let t = 0;
+    expect(peekOrg(config, () => t)).toBeNull();
+    await resolveOrg(config, f as unknown as typeof fetch, () => t);
+    expect(peekOrg(config, () => t)).toMatchObject({ orgId: body.id, org: "Org-One" });
+    expect(peekOrg({ ...config, org: "org-one" }, () => t)).not.toBeNull(); // case-insensitive
+    expect(peekOrg({ ...config, org: "another" }, () => t)).toBeNull();
+    t = 11 * 60_000;
+    expect(peekOrg(config, () => t)).toBeNull();
     expect(f).toHaveBeenCalledTimes(1);
   });
 

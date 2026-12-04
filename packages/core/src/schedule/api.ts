@@ -51,7 +51,8 @@ export const getMyAgenda = (config: ResolvedConfig, token: string, doFetch?: Fet
 export const putMyAgenda = (config: ResolvedConfig, token: string, ids: string[], doFetch?: Fetch) => agendaCall(config, token, { method: "PUT", ids }, doFetch);
 
 /** A subscribable feed of every published session (no sign-in). */
-export const publicFeedUrl = (config: ResolvedConfig) => `${config.suiteUrl}/api/schedule/ical?org_id=${config.orgId}`;
+/** The calendar feed link people copy into a calendar app: it names the org by its short name, never its id. */
+export const publicFeedUrl = (config: ResolvedConfig) => `${config.suiteUrl}/api/schedule/ical?org=${encodeURIComponent(config.shortName)}`;
 
 /** The same URL for calendar apps that want the webcal scheme. */
 export const webcalUrl = (httpsUrl: string) => httpsUrl.replace(/^https?:/, "webcal:");

@@ -186,7 +186,7 @@ describe("api", () => {
     expect(JSON.parse(init.body as string)).toEqual({ org_id: "org-1", session_ids: ["a", "b"] });
   });
   it("builds the public feed url and its webcal twin", () => {
-    expect(publicFeedUrl(config)).toBe("https://suite.test/api/schedule/ical?org_id=org-1");
-    expect(webcalUrl(publicFeedUrl(config))).toBe("webcal://suite.test/api/schedule/ical?org_id=org-1");
+    expect(publicFeedUrl(config)).toBe("https://suite.test/api/schedule/ical?org=Org-One");
+    expect(webcalUrl(publicFeedUrl(config))).toBe("webcal://suite.test/api/schedule/ical?org=Org-One");
   });
 });

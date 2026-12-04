@@ -234,8 +234,8 @@ test.describe("states, theme, time zones, print", () => {
   test("calendar links use the suite's feeds", async ({ page }) => {
     await mockSuite(page);
     await page.goto("/schedule");
-    await expect(page.getByRole("link", { name: "Subscribe to the full schedule in your calendar" })).toHaveAttribute("href", /^webcal:\/\/.*\/api\/schedule\/ical\?org_id=/);
-    await expect(page.getByRole("link", { name: "Download the full schedule (.ics)" })).toHaveAttribute("href", /^https?:\/\/.*\/api\/schedule\/ical\?org_id=/);
+    await expect(page.getByRole("link", { name: "Subscribe to the full schedule in your calendar" })).toHaveAttribute("href", /^webcal:\/\/.*\/api\/schedule\/ical\?org=Example$/);
+    await expect(page.getByRole("link", { name: "Download the full schedule (.ics)" })).toHaveAttribute("href", /^https?:\/\/.*\/api\/schedule\/ical\?org=Example$/);
     await expect(page.getByRole("link", { name: "Subscribe to my schedule in your calendar" })).toHaveCount(0); // signed out
   });
 

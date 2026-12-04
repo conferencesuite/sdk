@@ -221,8 +221,8 @@ function Loaded({ config, schedule }: { config: SuiteConfig; schedule: Schedule 
       </div>
 
       {/* Agenda sync and calendar links */}
-      <section aria-labelledby={`${uid}-cal`} className={`${sch.surface} flex flex-col gap-2 rounded-box p-4 print:hidden`}>
-        <h2 id={`${uid}-cal`} className="m-0 flex items-center gap-2 text-lg font-bold">
+      <section aria-label="Take it with you" className={`${sch.surface} flex flex-col gap-2 rounded-box p-4 print:hidden`}>
+        <h2 className="m-0 flex items-center gap-2 text-lg font-bold">
           <CalendarPlus className="size-5" aria-hidden="true" /> Take it with you
         </h2>
         <p className="m-0 text-sm" role="status">
