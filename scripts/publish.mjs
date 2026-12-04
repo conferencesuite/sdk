@@ -46,7 +46,8 @@ for (const { dir, manifest } of ordered) {
   const tarball = path.join(out, `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`);
   execFileSync("yarn", ["pack", "--out", tarball], { cwd: dir, stdio: "inherit" });
   const args = ["publish", tarball, "--access", "public"];
-  if (inCi) args.push("--provenance");
+  // npm only accepts provenance from a public repository; release.yml sets PUBLISH_PROVENANCE=false until it is public.
+  if (inCi && process.env.PUBLISH_PROVENANCE !== "false") args.push("--provenance");
   if (dryRun) args.push("--dry-run");
   console.log(`${dryRun ? "dry run " : "publish "} ${name}@${version}`);
   execFileSync("npm", args, { stdio: "inherit" });

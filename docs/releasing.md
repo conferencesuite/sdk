@@ -39,7 +39,7 @@ Then, for each of the three packages on npmjs.com: *Settings → Trusted publish
 
 The first release is `0.1.0` (a pending changeset is a minor bump from `0.0.0`).
 
-Provenance is requested by `scripts/publish.mjs` only when it runs in GitHub Actions. It is deliberately not in the
+Provenance is requested by `scripts/publish.mjs` only when it runs in GitHub Actions, and not while `PUBLISH_PROVENANCE=false`. npm rejects provenance from a private repository, so `release.yml` sets that variable until the repository is public (0.1.0 is published without it); delete the line then. It is deliberately not in the
 packages' `publishConfig`: npm would then demand it on every publish, and a local publish has no CI provider to attest.
 
 ## Known limits

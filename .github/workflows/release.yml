@@ -37,6 +37,10 @@ jobs:
           cache: yarn
       - run: yarn install --immutable
       - uses: changesets/action@v2.1.2
+        env:
+          # The repository is private for now and npm refuses provenance from a private repository.
+          # Delete this line when the repository goes public.
+          PUBLISH_PROVENANCE: "false"
         with:
           version-script: yarn version-packages
           publish-script: yarn release
