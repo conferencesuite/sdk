@@ -75,10 +75,15 @@ jobs:
         browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
-      # Node 25 and later no longer bundle corepack
-      - run: corepack enable || (npm install -g corepack && corepack enable)
+      # The image's own Node has no corepack and a classic yarn in the way: take Node from setup-node (which
+      # bundles corepack), enable corepack, then let setup-node set up the Yarn cache (it needs Yarn 4 by then).
       - uses: actions/setup-node@v7
         with:
+          node-version: 24
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
           cache: yarn
       - run: yarn install --immutable
       # Next's build cache (compiled output) speeds up the example's build between runs
