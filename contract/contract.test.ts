@@ -17,6 +17,8 @@ import { describe, expect, it } from "vitest";
 const SUITE_URL = (process.env.SUITE_URL ?? "https://www.conferencesuite.net").replace(/\/$/, "");
 // The Soapbox, the long-lived test organization
 const ORG_ID = process.env.CONTRACT_ORG_ID ?? "f16d319c-3a1b-458e-a329-1240cf7b7d5b";
+// A second, different organization (the Japan test org), to check one org's answers are never another's
+const OTHER_ORG_ID = process.env.CONTRACT_OTHER_ORG_ID ?? "613a0677-a13e-41b1-9892-638bf95e07ca";
 const UNKNOWN_ORG = "00000000-0000-4000-8000-000000000000";
 
 type Operation = { operationId: string; responses: Record<string, { content?: { "application/json"?: { schema: object } } }> };
@@ -77,6 +79,24 @@ describe(`public API contract against ${SUITE_URL}`, () => {
     // The suite answers 304 for its own ETag. Behind Netlify's edge the ETag is rewritten, so a 200 is what is
     // seen in production today (suite issue filed); both are documented, and a 200 must still match the schema.
     await check("/api/schedule", "get", `/api/schedule?org_id=${ORG_ID}`, { headers: { "If-None-Match": etag! } });
+  });
+
+  it("isolation: two organizations never get each other's schedule (a shared cache keyed without the query would)", async () => {
+    const [a, b] = await Promise.all(
+      [ORG_ID, OTHER_ORG_ID].map(async (org) => {
+        const res = await fetch(`${SUITE_URL}/api/schedule?org_id=${org}&cb=${Date.now()}`);
+        // Without the cache-buster the edge answers: that is the request a visitor makes
+        const plain = await fetch(`${SUITE_URL}/api/schedule?org_id=${org}`);
+        return { fresh: res.ok ? await res.json() : null, plain: plain.ok ? await plain.json() : null };
+      }),
+    );
+    for (const [name, x] of [["first", a], ["second", b]] as const) {
+      if (!x.fresh || !x.plain) return; // an org without a published schedule has nothing to compare
+      // What the visitor gets must be what the organization itself has
+      expect(x.plain.version, `${name} organization: the schedule a visitor gets differs from the organization's own`).toBe(x.fresh.version);
+    }
+    // Two organizations with a schedule each must not share one (an empty schedule can legitimately be identical)
+    if (a.plain.sessions.length && b.plain.sessions.length) expect(a.plain.version).not.toBe(b.plain.version);
   });
 
   it("checkEmail: an address with no account", async () => {
