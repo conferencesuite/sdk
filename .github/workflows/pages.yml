@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Nothing administrative in the spec
         run: node scripts/check-openapi.mjs
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v4
         with:
           path: openapi
