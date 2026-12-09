@@ -9,6 +9,7 @@ export { AuthNotice } from "./AuthNotice";
 export { CatalogPicker } from "./CatalogPicker";
 export { CheckoutMount } from "./CheckoutMount";
 export { PaymentStatus } from "./PaymentStatus";
+export { EntryHistory } from "./EntryHistory";
 export { ProposalForm } from "./ProposalForm";
 export { RegistrationBadge, RegistrationCta, RegistrationDate } from "./RegistrationCta";
 export { RegistrationForm } from "./RegistrationForm";

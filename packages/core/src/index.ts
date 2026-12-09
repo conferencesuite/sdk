@@ -36,6 +36,8 @@ export type { CheckoutStatus, FieldValue, FormField, Membership, PersonValue } f
 
 // Forms
 export { getPublicForm, submitForm } from "./forms/api";
+export { getEntryHistory } from "./forms/history";
+export type { EntryVersion } from "./forms/history";
 export type { PublicForm } from "./forms/types";
 export { checkUploads, signUploads, uploadFiles } from "./forms/upload";
 export type { FileCheck, SignedUpload, UploadItem, UploadOutcome, UploadProgress } from "./forms/upload";
