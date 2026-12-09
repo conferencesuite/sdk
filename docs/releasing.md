@@ -15,7 +15,7 @@ lands). All are published to public npm with `"access": "public"` and **provenan
      (`scripts/publish.mjs`: `yarn pack`, then `npm publish --provenance`), pushes the git tags and creates the GitHub releases.
 4. Tags and releases are made by the workflow, never by hand. Commits and tags it pushes are signed by GitHub and
    attributed to the bot.
-5. When the contract test exists (#16) it joins CI, and a failing contract test blocks the release like any other check.
+5. The contract test (`yarn test:contract`, see [testing.md](testing.md)) runs in CI on every push to `main`, so a failing contract test blocks the release like any other check.
 
 `yarn release:dry-run` builds and shows what would be published, without publishing anything.
 

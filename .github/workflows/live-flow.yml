@@ -1,0 +1,58 @@
+name: Live flow
+# The example site against a real suite and the long-lived test organization: the schedule, an abstract with a file,
+# sign-in. Not on pull requests (an outage of the test organization must not fail someone's change): nightly, after the
+# suite's own nightly reset, and on demand. See docs/testing.md.
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+    inputs:
+      suite_url:
+        description: "Suite address (default: the repository variable SUITE_URL, else production)"
+        required: false
+      org:
+        description: "Test organization short name (default: the variable LIVE_ORG, else The-Soapbox)"
+        required: false
+
+permissions:
+  contents: read
+
+# One run at a time: the runs share one organization
+concurrency:
+  group: live-flow
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --immutable
+      - name: Browsers
+        run: yarn playwright install --with-deps chromium
+      - name: Contract test (the public API against the spec)
+        env:
+          SUITE_URL: ${{ inputs.suite_url || vars.SUITE_URL || 'https://www.conferencesuite.net' }}
+        run: yarn test:contract
+      - name: Live flows
+        env:
+          SUITE_URL: ${{ inputs.suite_url || vars.SUITE_URL || 'https://www.conferencesuite.net' }}
+          LIVE_ORG: ${{ inputs.org || vars.LIVE_ORG || 'The-Soapbox' }}
+          # Optional: reset the demo organizations first (the function URL and its secret)
+          DEMO_RESET_URL: ${{ secrets.DEMO_RESET_URL }}
+          DEMO_RESET_SECRET: ${{ secrets.DEMO_RESET_SECRET }}
+        run: yarn test:live
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: live-flow-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

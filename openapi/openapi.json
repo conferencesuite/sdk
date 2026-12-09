@@ -1609,7 +1609,7 @@
                                   "unit_amount",
                                   "currency"
                                 ],
-                                "additionalProperties": false
+                                "additionalProperties": {}
                               },
                               {
                                 "type": "string"

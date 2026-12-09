@@ -20,7 +20,9 @@
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:cross": "playwright test",
     "release:dry-run": "yarn build && DRY_RUN=1 node scripts/publish.mjs",
-    "openapi:check": "node scripts/check-openapi.mjs"
+    "openapi:check": "node scripts/check-openapi.mjs",
+    "test:contract": "vitest run -c vitest.contract.config.ts",
+    "test:live": "playwright test -c playwright.live.config.ts"
   },
   "devDependencies": {
     "@ark-ui/react": "^5.40.0",
@@ -33,6 +35,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "ajv": "^8",
     "esbuild": "^0.27.7",
     "lucide-react": "^1.70.0",
     "next": "16.4.6",

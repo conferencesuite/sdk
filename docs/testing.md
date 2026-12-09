@@ -27,8 +27,20 @@ Rules for specs:
 - A spec asserts what the suite *returns* is shown, never a rule of its own (database-first).
 - Names, orgs and URLs in mocks are made up (`example.org`).
 
-## Later: against a real test suite
+## Against a real suite
 
-Contract tests and automated end-to-end runs need a long-lived test deployment of the suite (with the Stripe sandbox and
-test data on the database side). Plan: a second Playwright project that points `NEXT_PUBLIC_SUITE_URL` at it and replays the
-published `openapi.json`; the mocked specs stay as the fast layer. Tracked in the contract-test issue (#16).
+Two layers talk to a running suite and a long-lived test organization (the Soapbox, and the Japan test org). Neither runs on a pull request: a pull request must not fail because the test organization is down.
+
+| Layer | Command | What it checks |
+|---|---|---|
+| Contract | `yarn test:contract` | Calls the public, unauthenticated operations of a suite and checks each answer's status is documented and its body matches `openapi/openapi.json`. Read-only. Defaults to production and the Soapbox; `SUITE_URL` and `CONTRACT_ORG_ID` change that. |
+| Live flows | `yarn test:live` | The example site against a real suite (`playwright.live.config.ts`, `e2e-live/`): the published schedule, a guest sending an abstract with a file, the sign-in check. Chromium only. |
+
+The contract test also fails when the spec gains an operation it neither covers nor lists as deliberately left out, so a new endpoint is a decision, not an accident. Signed-in operations are not called (they need a session); their shapes are covered by the mocked specs and by the suite's own tests.
+
+**In CI:**
+- `ci.yml` runs the contract test on every push to `main`, so a failing contract blocks the release (the release workflow starts only after CI succeeds). It does not run on pull requests.
+- `live-flow.yml` runs nightly and on demand: the contract test, then the live flows. Optional secrets `DEMO_RESET_URL` (the suite's `demo-reset` function) and `DEMO_RESET_SECRET` reset the demo organizations first, which also re-applies the fixtures the flows rely on (the `demo-abstracts` form and a small schedule). Repository variables `SUITE_URL` and `LIVE_ORG` point it at the test site or another organization.
+- Runs share one organization, so they are serialized (`concurrency`).
+
+When a contract test fails, one of two things drifted: fix the suite's contract (`src/lib/contract`, then `yarn openapi` there and `node scripts/sync-openapi.mjs ../suite` here) or fix the endpoint.

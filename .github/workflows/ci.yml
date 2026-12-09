@@ -41,6 +41,22 @@ jobs:
       - name: The published API spec has nothing administrative
         run: yarn openapi:check
 
+  # The public API's real answers against the spec. Only on pushes to main, so a failure blocks the release (the
+  # release workflow waits for CI) without making a pull request depend on the network.
+  contract:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn test:contract
+        env:
+          SUITE_URL: ${{ vars.SUITE_URL || 'https://www.conferencesuite.net' }}
+
   # The Playwright image tag must match the installed Playwright exactly, so it is read from yarn.lock here
   # (a bump in yarn.lock changes the image with it; nothing to keep in sync by hand).
   playwright-version:
