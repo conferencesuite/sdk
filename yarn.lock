@@ -334,7 +334,7 @@ __metadata:
     "@types/react": "npm:^19"
     "@types/react-dom": "npm:^19"
     daisyui: "npm:^5.7.50"
-    lucide-react: "npm:^1.70.0"
+    lucide-react: "npm:^1.88.0"
     next: "npm:16.4.6"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
@@ -3240,7 +3240,7 @@ __metadata:
     "@types/react-dom": "npm:^19"
     ajv: "npm:^8"
     esbuild: "npm:^0.27.7"
-    lucide-react: "npm:^1.70.0"
+    lucide-react: "npm:^1.88.0"
     next: "npm:16.4.6"
     publint: "npm:^0.3.8"
     react: "npm:19.3.1"
@@ -3861,16 +3861,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide-react@npm:^1.70.0":
-  version: 1.85.0
-  resolution: "lucide-react@npm:1.85.0"
+"lucide-react@npm:^1.88.0":
+  version: 1.88.0
+  resolution: "lucide-react@npm:1.88.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/b5fae9dba742d28698a52ed0ef6eecdf60e900668d0bb180bc5e33401176072f7768d505e2727752cc874eabf077a70673ad184c015ef86ba8530ccd3aa67d44
+  checksum: 10c0/80ff519525b8cc9f10b6d9c6efb973bab317bb5a81f797de799fbee6c46bd6d8d0eab73bbb68d8b0568551b20560d2a566c0adcc100f8dffd389809222cc5493
   languageName: node
   linkType: hard
 
