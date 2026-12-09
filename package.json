@@ -29,7 +29,7 @@
     "@axe-core/playwright": "^4.14.0",
     "@changesets/cli": "^3.1.0",
     "@playwright/test": "^1.65.1",
-    "@stripe/stripe-js": "5.2.0",
+    "@stripe/stripe-js": "10.5.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
     "@types/node": "^22",

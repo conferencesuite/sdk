@@ -16,7 +16,7 @@
     "@conferencesuite/next": "workspace:^",
     "@conferencesuite/react": "workspace:^",
     "@conferencesuite/ui": "workspace:^",
-    "@stripe/stripe-js": "5.2.0",
+    "@stripe/stripe-js": "10.5.0",
     "@supabase/supabase-js": "2.119.2",
     "@tailwindcss/postcss": "^4.3.5",
     "daisyui": "^5.7.50",
