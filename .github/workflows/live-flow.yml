@@ -48,7 +48,7 @@ jobs:
           DEMO_RESET_URL: ${{ secrets.DEMO_RESET_URL }}
           DEMO_RESET_SECRET: ${{ secrets.DEMO_RESET_SECRET }}
         run: yarn test:live
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: live-flow-report
