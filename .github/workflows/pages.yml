@@ -28,7 +28,7 @@ jobs:
       - name: Nothing administrative in the spec
         run: node scripts/check-openapi.mjs
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: openapi
       - id: deployment
