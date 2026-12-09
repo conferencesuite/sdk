@@ -17,7 +17,7 @@ import { type Deps, call } from "./api";
  *  3. `POST /api/form/upload/sign` asks for one short-lived upload URL per file; the browser
  *     `PUT`s the bytes to that URL with exactly the headers returned (no session, no auth header:
  *     the URL carries the signature).
- *  4. `PATCH /api/form/upload` registers the stored files at `<org_id>/<submission_id>/<slot>`;
+ *  4. `PATCH /api/form/upload` registers the stored files at the `key` the suite signed (`<org_id>/<submission_id>/<slot>`, with `v<n>/` before the slot once the entry has had earlier versions);
  *     the suite checks them again and removes any file that breaks a limit.
  *
  * `formId` below is the form's id (what `getPublicForm` returned), not a short name: the suite's
@@ -48,6 +48,8 @@ export type UploadOutcome = {
 export type SignedUpload = {
   slot: number;
   ok: boolean;
+  /** Where the suite will keep the file; send it back when registering. Absent from an older suite (then it is `<org>/<submission>/<slot>`). */
+  key?: string;
   url?: string;
   method?: string;
   headers?: Record<string, string>;
@@ -211,10 +213,10 @@ export async function uploadFiles(
 
   const put = deps.put ?? putFile;
   const bySlot = new Map(answers.map((a) => [a.slot, a]));
-  const sendable: { slot: number; file: Blob; target: UploadTarget }[] = [];
+  const sendable: { slot: number; file: Blob; key: string; target: UploadTarget }[] = [];
   for (const { slot, file } of items) {
     const a = bySlot.get(slot);
-    if (a?.ok && a.url) sendable.push({ slot, file, target: { url: a.url, method: a.method ?? "PUT", headers: a.headers ?? {} } });
+    if (a?.ok && a.url) sendable.push({ slot, file, key: a.key ?? `${orgId}/${submissionId}/${slot}`, target: { url: a.url, method: a.method ?? "PUT", headers: a.headers ?? {} } });
     else failed.push({ slot, message: a?.message || "The suite did not accept this file.", reason: a?.reason ?? "not_signed" });
   }
 
@@ -226,7 +228,7 @@ export async function uploadFiles(
 
   const stored: { slot: number; path: string }[] = [];
   await Promise.all(
-    sendable.map(async ({ slot, file, target }) => {
+    sendable.map(async ({ slot, file, key, target }) => {
       try {
         await put({
           ...target,
@@ -237,7 +239,7 @@ export async function uploadFiles(
           },
         });
         loadedBy.set(slot, file.size);
-        stored.push({ slot, path: `${orgId}/${submissionId}/${slot}` });
+        stored.push({ slot, path: key });
       } catch (e) {
         const refused = e instanceof SuiteError && e.code === "storage_failed";
         failed.push({

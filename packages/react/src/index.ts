@@ -6,6 +6,8 @@ export { AuthProvider, useAuth } from "./AuthProvider";
 export type { AuthApi } from "./AuthProvider";
 export { useAgenda } from "./useAgenda";
 export type { SyncState } from "./useAgenda";
+export { useEntryHistory } from "./useEntryHistory";
+export type { HistoryLoad } from "./useEntryHistory";
 export { useSuiteForm } from "./useProposalForm";
 export type { FormLoad } from "./useProposalForm";
 export { useOrgConfig } from "./useOrgConfig";

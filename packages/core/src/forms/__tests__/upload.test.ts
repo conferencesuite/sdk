@@ -106,6 +106,14 @@ describe("uploadFiles", () => {
     expect(out).toEqual({ saved: [0, 1], failed: [] });
     expect(progress).toHaveBeenLastCalledWith({ filesDone: 2, filesTotal: 2, loaded: 2, total: 2 });
   });
+  it("registers the key the suite signed, which carries the version once the entry has had earlier ones", async () => {
+    const fetch = suite({ sign: (slots) => slots.map((slot) => ({ ...signed(slot), key: `o/s/v2/${slot}` })) });
+    const put = vi.fn<PutFile>().mockResolvedValue();
+    const out = await uploadFiles(config, { ...base, items: [{ slot: 0, file: blob() }] }, { fetch, put });
+    const register = fetch.mock.calls.find(([u]) => u.endsWith("/api/form/upload"))!;
+    expect(JSON.parse(register[1].body as string).updates).toEqual([{ index: 0, path: "o/s/v2/0" }]);
+    expect(out).toEqual({ saved: [0], failed: [] });
+  });
   it("reports byte progress from the sender", async () => {
     const put = vi.fn<PutFile>(async ({ onProgress }) => {
       onProgress?.(5, 10);

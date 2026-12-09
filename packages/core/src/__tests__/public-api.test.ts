@@ -11,7 +11,7 @@ describe("core public API", () => {
         "checkEmail", "getOrg", "linkAccount", "createAuthService", "createSuiteSession",
         "createFormCheckout", "getCatalog", "getCheckoutStatus", "getMembership", "getProfile",
         "registrationState", "formatDay", "registrationMessage", "isAccountExists",
-        "getPublicForm", "submitForm", "buildSubmissionData", "validateDetails", "validateValues", "checkUploads", "signUploads", "uploadFiles",
+        "getPublicForm", "submitForm", "buildSubmissionData", "validateDetails", "validateValues", "checkUploads", "signUploads", "uploadFiles", "getEntryHistory",
         "getMyAgenda", "getSchedule", "publicFeedUrl", "putMyAgenda", "webcalUrl",
         "formatMoney", "fromMinor", "toMinor", "institutionOk", "nameOk",
       ].sort(),
