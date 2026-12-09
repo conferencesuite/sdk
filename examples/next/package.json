@@ -17,7 +17,7 @@
     "@conferencesuite/react": "workspace:^",
     "@conferencesuite/ui": "workspace:^",
     "@stripe/stripe-js": "5.2.0",
-    "@supabase/supabase-js": "2.119.2",
+    "@supabase/supabase-js": "2.120.0",
     "@tailwindcss/postcss": "^4.3.5",
     "daisyui": "^5.7.50",
     "lucide-react": "^1.70.0",
