@@ -1,0 +1,32 @@
+name: Contract
+# The public API against the spec, read-only, against a real suite. Its own workflow so it has its own badge and a
+# failure here does not hide the live flows (live-flow.yml). Not on pull requests (an outage of the suite must not fail
+# someone's change): nightly and on demand. `ci.yml` also runs it on every push to main. See docs/testing.md.
+on:
+  schedule:
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+    inputs:
+      suite_url:
+        description: "Suite address (default: the repository variable SUITE_URL, else production)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --immutable
+      - name: Contract test (the public API against the spec)
+        env:
+          SUITE_URL: ${{ inputs.suite_url || vars.SUITE_URL || 'https://www.conferencesuite.net' }}
+        run: yarn test:contract

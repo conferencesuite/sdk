@@ -40,7 +40,8 @@ The contract test also fails when the spec gains an operation it neither covers 
 
 **In CI:**
 - `ci.yml` runs the contract test on every push to `main`, so a failing contract blocks the release (the release workflow starts only after CI succeeds). It does not run on pull requests.
-- `live-flow.yml` runs nightly and on demand: the contract test, then the live flows. Optional secrets `DEMO_RESET_URL` (the suite's `demo-reset` function) and `DEMO_RESET_SECRET` reset the demo organizations first, which also re-applies the fixtures the flows rely on (the `demo-abstracts` form and a small schedule). Repository variables `SUITE_URL` and `LIVE_ORG` point it at the test site or another organization.
+- `contract.yml` runs nightly and on demand: the contract test alone (read-only, no browsers), so it has its own badge and a drifted spec does not hide the live flows.
+- `live-flow.yml` runs nightly and on demand: the live flows. Optional secrets `DEMO_RESET_URL` (the suite's `demo-reset` function) and `DEMO_RESET_SECRET` reset the demo organizations first, which also re-applies the fixtures the flows rely on (the `demo-abstracts` form and a small schedule). Repository variables `SUITE_URL` and `LIVE_ORG` point it at the test site or another organization.
 - Runs share one organization, so they are serialized (`concurrency`).
 
 When a contract test fails, one of two things drifted: fix the suite's contract (`src/lib/contract`, then `yarn openapi` there and `node scripts/sync-openapi.mjs ../suite` here) or fix the endpoint.
