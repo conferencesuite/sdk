@@ -79,7 +79,7 @@ async function mockSuite(page: Page, m: Mock = {}) {
   await page.route("https://js.stripe.com/**", (r) =>
     r.fulfill({
       contentType: "application/javascript",
-      body: `window.Stripe = function () { return { initEmbeddedCheckout: async function (o) { window.__checkoutSecret = o.clientSecret; return { mount: function (el) { el.innerHTML = '<p>Stripe checkout (test double)</p>'; }, destroy: function () {} }; } }; };`,
+      body: `window.Stripe = function () { return { createEmbeddedCheckoutPage: async function (o) { window.__checkoutSecret = o.clientSecret; return { mount: function (el) { el.innerHTML = '<p>Stripe checkout (test double)</p>'; }, destroy: function () {} }; } }; };`,
     }),
   );
   return calls;

@@ -1,6 +1,8 @@
 # Conference Suite SDK
 
 [![CI](https://github.com/conferencesuite/sdk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/conferencesuite/sdk/actions/workflows/ci.yml)
+[![Contract](https://github.com/conferencesuite/sdk/actions/workflows/contract.yml/badge.svg?branch=main)](https://github.com/conferencesuite/sdk/actions/workflows/contract.yml)
+[![Live flow](https://github.com/conferencesuite/sdk/actions/workflows/live-flow.yml/badge.svg?branch=main)](https://github.com/conferencesuite/sdk/actions/workflows/live-flow.yml)
 [![Secret scan](https://github.com/conferencesuite/sdk/actions/workflows/secret-scan.yml/badge.svg?branch=main)](https://github.com/conferencesuite/sdk/actions/workflows/secret-scan.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/types-included-3178c6.svg)](docs/public-api.md)
