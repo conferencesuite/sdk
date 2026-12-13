@@ -28,7 +28,15 @@ export function CheckoutMount({
       try {
         const stripe = await loadStripe(publishableKey, { stripeAccount });
         if (!stripe) throw new Error("Stripe did not load");
-        const embedded = await stripe.initEmbeddedCheckout({ clientSecret });
+        // Stripe.js 10 renamed initEmbeddedCheckout to createEmbeddedCheckoutPage (same options, same instance); sites still on
+        // an older @stripe/stripe-js (the peer range allows ^5) have only the old name, so use whichever the loaded Stripe has.
+        const s = stripe as unknown as {
+          createEmbeddedCheckoutPage?: typeof stripe.createEmbeddedCheckoutPage;
+          initEmbeddedCheckout?: typeof stripe.createEmbeddedCheckoutPage;
+        };
+        const start = s.createEmbeddedCheckoutPage ?? s.initEmbeddedCheckout;
+        if (!start) throw new Error("This Stripe.js has no embedded checkout");
+        const embedded = await start.call(stripe, { clientSecret });
         if (destroyed) return embedded.destroy();
         checkout = embedded;
         if (el.current) embedded.mount(el.current);
