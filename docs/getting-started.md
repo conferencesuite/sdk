@@ -20,8 +20,23 @@ yarn add @conferencesuite/next        # Next.js sites: session refresh and serve
 yarn add @supabase/supabase-js @ark-ui/react @stripe/stripe-js lucide-react   # peer dependencies of the UI package
 ```
 
-`npm install` and `pnpm add` work the same way; CI here uses Yarn, so the other two are not part of the tested set (see
-[Compatibility](compatibility.md)).
+`npm install` and `pnpm add` install the same packages; CI here uses Yarn, so the other two are not part of the tested set
+(see [Compatibility](compatibility.md)).
+
+**Peer dependencies.** The packages do not bundle `@supabase/supabase-js`, `@ark-ui/react`, `@stripe/stripe-js` or
+`lucide-react`; your site provides them, so one copy is shared with the rest of your app. npm 7 and later installs them
+for you. **Yarn and pnpm only warn** (Yarn's `YN0002`, "doesn't provide"), so add them yourself with the last line above, or
+the build fails on a missing module. A site already has `react`, `react-dom` and (for `@conferencesuite/next`) `next`. Versions:
+
+| Package | Peers |
+|---|---|
+| `@conferencesuite/core` | none |
+| `@conferencesuite/react` | `@supabase/supabase-js` `^2.119.2`, `react` `^19` |
+| `@conferencesuite/ui` | `@supabase/supabase-js` `^2.119.2`, `@ark-ui/react` `^5`, `@stripe/stripe-js` `^5 \|\| ^10`, `lucide-react` `>=0.400`, `react` and `react-dom` `^19` |
+| `@conferencesuite/next` | `@supabase/supabase-js` `^2.119.2`, `next` `^15 \|\| ^16` |
+
+None is optional. Stripe.js 10 renamed the embedded checkout call; the UI package uses whichever name your version has, so
+5 and 10 both work.
 
 The UI package uses Tailwind CSS and daisyUI classes. If your site already uses them, nothing more is needed. If it does not,
 the example site shows a setup that keeps the SDK's styles from touching the rest of your page.
