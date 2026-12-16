@@ -11,7 +11,7 @@
     "start": "next start"
   },
   "dependencies": {
-    "@ark-ui/react": "^5.40.0",
+    "@ark-ui/react": "^5.40.3",
     "@conferencesuite/core": "workspace:^",
     "@conferencesuite/next": "workspace:^",
     "@conferencesuite/react": "workspace:^",
