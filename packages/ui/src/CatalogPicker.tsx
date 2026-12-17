@@ -162,7 +162,8 @@ export function CatalogPicker({ catalog, selection, onChange, addonsOnly = false
             <fieldset key={c.value} className={ui.fieldset}>
               <legend className={ui.legend}>{c.label}</legend>
               {c.items.map((a) => {
-                const eligible = addonEligible(a, tierId);
+                // Without a tier choice the person's tier isn't known here (a guest): the suite checks it
+                const eligible = addonsOnly || addonEligible(a, tierId);
                 const needsTier = !addonsOnly && a.requiresRegistration && !tierId;
                 return a.offers.map((o) => {
                   const cap = a.remaining === null && o.remaining === null ? a.maxPerPerson : Math.min(a.maxPerPerson, a.remaining ?? Infinity, o.remaining ?? Infinity);

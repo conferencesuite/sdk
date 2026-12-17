@@ -4,6 +4,8 @@
  * may buy what, it only shapes the answer and prices a selection for display (Stripe charges the price).
  */
 
+import type { PaymentRules } from "./types";
+
 export type AddonCategory = "excursion" | "food" | "transport" | "workshop" | "merchandise" | "other";
 
 export const ADDON_CATEGORIES: { value: AddonCategory; label: string }[] = [
@@ -91,6 +93,22 @@ export function selectionLines(catalog: Catalog | null | undefined, sel: Selecti
     }
   }
   return { lines, total: lines.reduce((s, l) => s + l.amount, 0), currency: lines[0]?.currency ?? catalog.currency };
+}
+
+/** The catalog as one form's payment field offers it (display only: the suite checks the same rules). */
+export function catalogForField(catalog: Catalog, rules: PaymentRules): Catalog {
+  const only = rules.addonIds?.length ? new Set(rules.addonIds) : null;
+  const max = rules.maxPerAddon;
+  return {
+    ...catalog,
+    tiers: rules.sells === "addons" ? [] : catalog.tiers,
+    addons:
+      rules.sells === "registration"
+        ? []
+        : catalog.addons
+            .filter((a) => !only || only.has(a.id))
+            .map((a) => (max ? { ...a, maxPerPerson: Math.min(a.maxPerPerson, max) } : a)),
+  };
 }
 
 /** The tier a selection is for (add-on eligibility depends on it). */

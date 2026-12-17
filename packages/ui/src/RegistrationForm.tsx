@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { resolveOrg } from "@conferencesuite/core/org";
 import { checkEmail } from "@conferencesuite/core/auth/api";
 import { isAccountExists, registrationMessage } from "@conferencesuite/core/registration/errors";
-import { emptySelection, hasSelection, type Selection } from "@conferencesuite/core/registration/catalog";
+import { catalogForField, emptySelection, hasSelection, type Selection } from "@conferencesuite/core/registration/catalog";
 import { formatDay } from "@conferencesuite/core/registration/options";
 import type { Details, FieldValue, FormField, Membership } from "@conferencesuite/core/registration/types";
 import { type Errors, isAskable, isEmail, validateDetails, validateValues } from "@conferencesuite/core/registration/validation";
@@ -19,6 +19,10 @@ import { FieldInput } from "./fields";
 const EMPTY: Details = { fname: "", lname: "", email: "", institution: "" };
 
 type EmailHint = "account" | null;
+
+/** Where Stripe sends people back. `form_id` tells the status page which form's answers to save. */
+const returnUrl = (path: string, formId: string) =>
+  `${window.location.origin}${path}?form_id=${encodeURIComponent(formId)}&session_id={CHECKOUT_SESSION_ID}`;
 
 function Notice({ tone, title, children }: { tone: "info" | "error"; title: string; children?: React.ReactNode }) {
   return (
@@ -39,11 +43,20 @@ function Notice({ tone, title, children }: { tone: "info" | "error"; title: stri
  *
  * `returnPath` is where Stripe sends people back (a page rendering <PaymentStatus />).
  */
-export function RegistrationForm({ config, returnPath = "/register/status" }: { config: SuiteConfig; returnPath?: string }) {
-  const reg = useRegistration(config);
+export function RegistrationForm({
+  config,
+  returnPath = "/register/status",
+  formId,
+}: {
+  config: SuiteConfig;
+  returnPath?: string;
+  /** Another registration-type form of the org, such as an excursions form. Default: the config's registration form */
+  formId?: string;
+}) {
+  const reg = useRegistration(config, formId);
   const { load } = reg;
 
-  if (!config.registrationFormId) {
+  if (!(formId ?? config.registrationFormId)) {
     return <Notice tone="info" title="Registration is not set up yet" />;
   }
   if (load.status === "loading") {
@@ -66,14 +79,16 @@ export function RegistrationForm({ config, returnPath = "/register/status" }: { 
   }
 
   const { state } = load;
-  if (state.kind === "opens_soon") {
+  // A form that only sells add-ons: anyone can use it, registered or not, whatever the registration window says
+  const addonsOnly = load.form?.schema?.some((f) => f.type === "payment" && f.sells === "addons") ?? false;
+  if (!addonsOnly && state.kind === "opens_soon") {
     return (
       <Notice tone="info" title={state.startDate ? `Registration opens ${formatDay(state.startDate)}` : "Registration opens soon"}>
         <p>Check back then. Your answers aren&apos;t needed until it opens.</p>
       </Notice>
     );
   }
-  if (state.kind === "closed") return <Notice tone="info" title="Registration is closed" />;
+  if (!addonsOnly && state.kind === "closed") return <Notice tone="info" title="Registration is closed" />;
   if (state.kind === "unavailable") {
     return (
       <Notice tone="info" title="Registration isn't available right now">
@@ -82,7 +97,7 @@ export function RegistrationForm({ config, returnPath = "/register/status" }: { 
     );
   }
 
-  if (reg.membership?.registration_status === "pending") {
+  if (!addonsOnly && reg.membership?.registration_status === "pending") {
     return (
       <Notice tone="info" title="Your payment is on its way">
         <p>
@@ -92,8 +107,8 @@ export function RegistrationForm({ config, returnPath = "/register/status" }: { 
       </Notice>
     );
   }
-  if (reg.membership?.paid_this_cycle) {
-    return <Registered config={config} returnPath={returnPath} membership={reg.membership} data={load} reg={reg} />;
+  if (!addonsOnly && reg.membership?.paid_this_cycle) {
+    return <Registered returnPath={returnPath} membership={reg.membership} data={load} reg={reg} />;
   }
   if (!load.form || !load.form.schema?.some((f) => f.type === "payment")) {
     return (
@@ -124,6 +139,7 @@ function Flow({
   const auth = useAuth();
   const signedIn = !!reg.auth.user;
   const paymentField = fields.find((f) => f.type === "payment")!;
+  const addonsOnly = paymentField.type === "payment" && paymentField.sells === "addons";
   const askable = useMemo(() => fields.filter(isAskable), [fields]);
 
   const [step, setStep] = useState<"details" | "payment">("details");
@@ -164,7 +180,8 @@ function Flow({
     headingRef.current?.focus();
   }, [step]);
 
-  const { catalog } = data;
+  const catalog = paymentField.type === "payment" ? catalogForField(data.catalog, paymentField) : data.catalog;
+  const ready = addonsOnly ? hasSelection(selection) : !!selection.tierOfferId;
   const stripeAccount = catalog.stripeAccount;
   const publishableKey = catalog.publishableKey;
 
@@ -200,8 +217,8 @@ function Flow({
   }
 
   async function pay() {
-    if (!selection.tierOfferId) {
-      setFailure("Choose a registration option to continue.");
+    if (!ready) {
+      setFailure(addonsOnly ? "Choose an add-on to continue." : "Choose a registration option to continue.");
       return;
     }
     setBusy(true);
@@ -213,7 +230,7 @@ function Flow({
         fieldId: paymentField.id,
         selection,
         details,
-        returnUrl: `${window.location.origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}`,
+        returnUrl: returnUrl(returnPath, formId),
       });
       setClientSecret(secret);
     } catch (e) {
@@ -261,20 +278,21 @@ function Flow({
 
   if (step === "payment") {
     return (
-      <section className={ui.section} aria-label="Choose your registration">
+      <section className={ui.section} aria-label={addonsOnly ? "Choose your add-ons" : "Choose your registration"}>
         <div className="card-body gap-4">
           <h2 ref={headingRef} tabIndex={-1} className="text-2xl outline-none">
-            Choose your registration
+            {addonsOnly ? "Choose your add-ons" : "Choose your registration"}
           </h2>
           {!clientSecret ? (
             <>
               <p>
-                Registering: {details.fname} {details.lname} ({details.email}).
+                {addonsOnly ? "For" : "Registering"}: {details.fname} {details.lname} ({details.email}).
               </p>
               <CatalogPicker
                 catalog={catalog}
                 selection={selection}
                 onChange={setSelection}
+                addonsOnly={addonsOnly}
                 onApplyCode={async (code) => (await reg.applyCode(code)).codeValid === true}
               />
               {failure && (
@@ -283,7 +301,7 @@ function Flow({
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn btn-primary" disabled={busy || !selection.tierOfferId} onClick={pay}>
+                <button type="button" className="btn btn-primary" disabled={busy || !ready} onClick={pay}>
                   {busy && <span className="loading loading-spinner loading-sm" aria-hidden="true" />}
                   Continue to payment
                 </button>
@@ -335,7 +353,7 @@ function Flow({
         {emailHint === "account" && !signedIn && (
           <div role="status" className={ui.statusInfo}>
             <div>
-              <p>That email already has an account. Sign in to register; your details here stay filled in.</p>
+              <p>That email already has an account. Sign in to continue; your details here stay filled in.</p>
               <button type="button" className="btn btn-sm btn-primary mt-2" onClick={() => auth.open("signin")}>
                 Sign in
               </button>
@@ -365,24 +383,23 @@ function Flow({
  * takes the order for add-ons alone; their registration is not touched.
  */
 function Registered({
-  config,
   returnPath,
   membership,
   data,
   reg,
 }: {
-  config: SuiteConfig;
   returnPath: string;
   membership: Membership;
   data: Extract<ReturnType<typeof useRegistration>["load"], { status: "ready" }> & RegistrationData;
   reg: ReturnType<typeof useRegistration>;
 }) {
   const uid = useId();
-  const { catalog } = data;
-  const formId = config.registrationFormId;
+  const formId = data.form?.id;
   const paymentField = data.form?.schema?.find((f) => f.type === "payment");
-  // Only add-ons they could still take: not at their limit, not sold out
-  const have = new Map(membership.addons.map((a) => [a.addonId, a.quantity]));
+  const catalog = paymentField?.type === "payment" ? catalogForField(data.catalog, paymentField) : data.catalog;
+  // Only add-ons they could still take: not at their limit, not sold out. Bought twice, an add-on is listed twice
+  const have = new Map<string, number>();
+  for (const a of membership.addons) have.set(a.addonId, (have.get(a.addonId) ?? 0) + a.quantity);
   const open = catalog.addons.filter((a) => (have.get(a.id) ?? 0) < a.maxPerPerson && (a.remaining === null || a.remaining > 0));
   const addonsCatalog = { ...catalog, tiers: [], addons: open };
   const [selection, setSelection] = useState<Selection>(emptySelection());
@@ -402,7 +419,7 @@ function Registered({
         fieldId: paymentField.id,
         selection,
         details,
-        returnUrl: `${window.location.origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}`,
+        returnUrl: returnUrl(returnPath, formId),
       });
       setClientSecret(secret);
     } catch (e) {
@@ -425,8 +442,8 @@ function Registered({
           <div>
             <p className={ui.label}>Your add-ons</p>
             <ul className="list-disc pl-5">
-              {membership.addons.map((a) => (
-                <li key={a.addonId}>
+              {membership.addons.map((a, i) => (
+                <li key={`${a.addonId}-${i}`}>
                   {a.name}
                   {a.quantity > 1 ? ` × ${a.quantity}` : ""}
                 </li>

@@ -17,7 +17,7 @@ type View =
   | { kind: "missing" }
   | { kind: "unpaid"; status: CheckoutStatus }
   | { kind: "saving" }
-  | { kind: "done"; email: string | null; saved: boolean }
+  | { kind: "done"; email: string | null; saved: boolean; addonsOnly?: boolean }
   | { kind: "save_failed"; message: string }
   | { kind: "error"; message: string };
 
@@ -68,15 +68,17 @@ export function PaymentStatus({
         }
         if (status.payment_status !== "paid") return void setView({ kind: "unpaid", status });
 
-        const formRef = config.registrationFormId;
+        // The form the checkout came from (an excursions form, say), else the registration form
+        const formRef = new URLSearchParams(window.location.search).get("form_id") ?? config.registrationFormId;
         if (!formRef) return void setView({ kind: "done", email: status.customer_email, saved: false });
         // The draft is stored under the form's id (what the form page was given back), and the config may
         // hold a short name: resolve it the same way first, then use the id from here on
         const resolved = await resolveOrg(config);
         const form = await getRegistrationForm(resolved, formRef);
         const formId = form.id;
+        const addonsOnly = form.schema?.some((f) => f.type === "payment" && f.sells === "addons") ?? false;
         const draft = actions.drafts.load(formId);
-        if (!draft) return void setView({ kind: "done", email: status.customer_email, saved: false });
+        if (!draft) return void setView({ kind: "done", email: status.customer_email, saved: false, addonsOnly });
 
         setView({ kind: "saving" });
         const fields = form.schema ?? [];
@@ -87,7 +89,7 @@ export function PaymentStatus({
           details: draft.details,
         });
         actions.drafts.clear(formId);
-        setView({ kind: "done", email: status.customer_email, saved: true });
+        setView({ kind: "done", email: status.customer_email, saved: true, addonsOnly });
       } catch (e) {
         setView({ kind: "save_failed", message: registrationMessage(e) });
       }
@@ -139,10 +141,10 @@ export function PaymentStatus({
         )}
         {view.kind === "done" && (
           <>
-            {heading("You're registered")}
+            {heading(view.addonsOnly ? "You're all set" : "You're registered")}
             <p>
               Thank you. Your payment went through{view.email ? <> and Stripe will email a receipt to {view.email}</> : null}.
-              {!view.saved && " Your registration is recorded with your payment."}
+              {!view.saved && ` Your ${view.addonsOnly ? "order" : "registration"} is recorded with your payment.`}
             </p>
             <a href={homeHref} className="btn self-start">
               Back to home
