@@ -34,6 +34,8 @@ type Mock = {
   checkout?: { status: number; body: unknown };
   paymentStatus?: "paid" | "unpaid";
   emailStatus?: number;
+  /** The payment field's rules (what the form sells) */
+  sells?: object;
 };
 
 async function mockSuite(page: Page, m: Mock = {}) {
@@ -60,7 +62,7 @@ async function mockSuite(page: Page, m: Mock = {}) {
       calls.submit.push({ headers: req.headers(), body: req.postDataJSON() });
       return json(r, 201, { id: "sub-1" });
     }
-    return json(r, 200, FORM);
+    return json(r, 200, m.sells ? { ...FORM, schema: FORM.schema.map((f) => (f.type === "payment" ? { ...f, ...m.sells } : f)) } : FORM);
   });
   await page.route("**/api/stripe/form-checkout", async (r) => {
     const req = r.request();
@@ -131,6 +133,33 @@ test.describe("registration window and states", () => {
   });
 });
 
+test.describe("an add-ons form", () => {
+  test("a guest adds an excursion after registration closed: no tiers, only add-ons", async ({ page }) => {
+    const calls = await mockSuite(page, { sells: { sells: "addons", maxPerAddon: 1 }, window: { startDate: "2020-01-08", endDate: "2020-03-19", windowOpen: false } });
+    await page.goto("/register");
+    await fillDetails(page);
+    await page.getByRole("button", { name: "Continue to payment" }).click();
+    await expect(page.getByRole("heading", { name: "Choose your add-ons" })).toBeFocused();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
+    await expectNoViolations(page);
+    // The form's maximum of one wins over the add-on's two
+    await expect(page.getByLabel("Quantity for Harbour boat trip")).toHaveAttribute("max", "1");
+    await page.getByLabel("Quantity for Harbour boat trip").fill("2");
+    await page.getByRole("button", { name: "Continue to payment" }).click();
+    await expect(page.getByText("Stripe checkout (test double)")).toBeVisible();
+    expect(calls.checkout[0].body).toMatchObject({ addons: [{ offer_id: "o-boat", quantity: 1 }], email: "ada@example.com" });
+    expect(calls.checkout[0].body).not.toHaveProperty("tier_offer_id");
+  });
+
+  test("the return page saves the answers to the form the checkout came from", async ({ page }) => {
+    await mockSuite(page, { sells: { sells: "addons" } });
+    await page.goto(`/register/status?form_id=${FORM_ID}&session_id=cs_test_123`);
+    await expect(page.getByRole("heading", { name: "You're all set" })).toBeVisible();
+    await expectNoViolations(page);
+  });
+});
+
 test.describe("guest registration", () => {
   test("details, then payment, then Stripe (axe on every step)", async ({ page }) => {
     const calls = await mockSuite(page);
@@ -183,7 +212,7 @@ test.describe("guest registration", () => {
       fname: "Ada",
       is_public: true,
     });
-    expect(String(calls.checkout[0].body.return_url)).toContain("/register/status?session_id={CHECKOUT_SESSION_ID}");
+    expect(String(calls.checkout[0].body.return_url)).toContain(`/register/status?form_id=${FORM_ID}&session_id={CHECKOUT_SESSION_ID}`);
   });
 
   test("Enter submits the details step, and Back keeps what was typed", async ({ page }) => {
