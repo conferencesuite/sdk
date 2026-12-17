@@ -75,6 +75,8 @@ export type Membership = {
   access: "admin" | "member";
   paid_this_cycle: boolean;
   registration_open: boolean;
+  /** Has registered for any conference of this org (recordings stay open to them) */
+  ever_registered: boolean;
   registration_id: string | null;
   tier_id: string | null;
   tier_name: string | null;
