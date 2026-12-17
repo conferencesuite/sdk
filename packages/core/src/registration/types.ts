@@ -34,10 +34,22 @@ export type FormField = (
       customFields?: { id: string; label: string }[];
     })
   | (Base & { type: "dropzone"; helperText?: string })
-  | (Base & { type: "payment" })
+  | (Base & { type: "payment" } & PaymentRules)
 ) &
   Repeat &
   Limits;
+
+/**
+ * What a registration form's payment field sells (set in the suite's form builder). Absent: tiers and every
+ * add-on. The suite's database enforces these at checkout.
+ */
+export type PaymentRules = {
+  sells?: "all" | "registration" | "addons";
+  /** Only these add-ons (empty or unset: every add-on) */
+  addonIds?: string[];
+  /** The most of each add-on in one purchase */
+  maxPerAddon?: number;
+};
 
 /** Kept under its old name for registration code; see `core/forms/types`. */
 export type RegistrationFormSchema = PublicForm;

@@ -16,7 +16,9 @@ export type RegistrationCode =
   | "not_eligible"
   | "addon_requires_registration"
   | "addon_limit"
-  | "nothing_selected";
+  | "nothing_selected"
+  | "not_sold_here"
+  | "addon_unavailable";
 
 const MESSAGES: Record<RegistrationCode, string> = {
   subscription_inactive: "Registration is not open right now.",
@@ -34,6 +36,8 @@ const MESSAGES: Record<RegistrationCode, string> = {
   addon_requires_registration: "Add-ons need a registration. Choose a registration option too.",
   addon_limit: "You've reached the most of an add-on one person can take.",
   nothing_selected: "Choose a registration option to continue.",
+  not_sold_here: "This form doesn't sell that. Reload the page and choose again.",
+  addon_unavailable: "We couldn't add that for this email. Use the email you registered with, or sign in.",
 };
 
 export const isRegistrationCode = (code: unknown): code is RegistrationCode =>
