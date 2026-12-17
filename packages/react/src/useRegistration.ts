@@ -57,9 +57,10 @@ export function useRegistrationActions(rawConfig: SuiteConfig) {
 /**
  * Everything the registration screen needs: what is on sale and the window (from the suite),
  * the form's fields, and, once signed in, the person's profile and membership.
- * `formId` comes from config; without it there is nothing to render.
+ * The form is `formOverride` (an excursions form, say), else the config's registration form; without one
+ * there is nothing to render.
  */
-export function useRegistration(rawConfig: SuiteConfig) {
+export function useRegistration(rawConfig: SuiteConfig, formOverride?: string) {
   const config = useStableConfig(rawConfig);
   const auth = useAuth();
   const { ready } = auth;
@@ -71,7 +72,7 @@ export function useRegistration(rawConfig: SuiteConfig) {
   const [load, setLoad] = useState<RegistrationLoad>({ status: "loading" });
   const [member, setMember] = useState<{ userId: string; profile: Partial<Details> | null; membership: Membership | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const formId = config.registrationFormId;
+  const formId = formOverride ?? config.registrationFormId;
 
   useEffect(() => {
     let alive = true;
@@ -81,8 +82,16 @@ export function useRegistration(rawConfig: SuiteConfig) {
         const resolved = await resolveOrg(config);
         const catalog = await getCatalog(resolved);
         const state = registrationState(catalog);
-        // The form is public; skip fetching it when registration can't happen anyway
-        const form = formId && state.kind === "open" ? await getRegistrationForm(resolved, formId) : null;
+        // The form is public. It is read even outside the window: an add-ons form stays open then. Elsewhere a
+        // form that can't be read only matters when registration is open.
+        let form: RegistrationFormSchema | null = null;
+        if (formId && state.kind !== "unavailable") {
+          try {
+            form = await getRegistrationForm(resolved, formId);
+          } catch (e) {
+            if (state.kind === "open") throw e;
+          }
+        }
         if (alive) setLoad({ status: "ready", catalog, state, form });
       } catch (e) {
         if (alive) setLoad({ status: "error", message: registrationMessage(e) });
