@@ -34,7 +34,7 @@ Two layers talk to a running suite and a long-lived test organization (the Soapb
 | Layer | Command | What it checks |
 |---|---|---|
 | Contract | `yarn test:contract` | Calls the public, unauthenticated operations of a suite and checks each answer's status is documented and its body matches `openapi/openapi.json`. Read-only. Defaults to production and the Soapbox; `SUITE_URL` and `CONTRACT_ORG_ID` change that. |
-| Live flows | `yarn test:live` | The example site against a real suite (`playwright.live.config.ts`, `e2e-live/`): the published schedule, a guest sending an abstract with a file, the sign-in check. Chromium only. |
+| Live flows | `yarn test:live` | The example site against a real suite (`playwright.live.config.ts`, `e2e-live/`): the published schedule, a guest sending an abstract with a file, the sign-in check. Chromium only. The suite answers browsers only from the organization's base URL and the example runs on localhost, so `e2e-live/fixtures.ts` sends the suite calls with that origin; CORS itself is tested in the suite. |
 
 The contract test also fails when the spec gains an operation it neither covers nor lists as deliberately left out, so a new endpoint is a decision, not an accident. Signed-in operations are not called (they need a session); their shapes are covered by the mocked specs and by the suite's own tests.
 
