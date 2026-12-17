@@ -1,5 +1,13 @@
 # @conferencesuite/next
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [93e550c]
+- Updated dependencies [4e99d07]
+  - @conferencesuite/core@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
