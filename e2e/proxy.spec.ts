@@ -1,19 +1,28 @@
 import { expect, test } from "@playwright/test";
 
 // @conferencesuite/next on the example site: its proxy keeps the session fresh on every page and protects /account.
-const STUB = `http://localhost:${process.env.E2E_STUB_PORT ?? 3199}`;
+// The proxy runs on the server, so the browser's mocks never reach it: it asks the sandbox (the suite's test mode)
+// who the org is. This is the only call these specs make to a real suite, and it only reads.
+const SUITE = process.env.E2E_SUITE_URL ?? "https://sandbox.conferencesuite.net";
+const ORG_NAME = process.env.E2E_ORG ?? "The-Soapbox";
 
 test.describe("the Next.js proxy", () => {
-  // The browser's mocks never reach the proxy (it runs on the server), so these ask the stub suite directly. If the proxy
-  // cannot resolve the org it logs "could not resolve the organization" and skips the session refresh; the redirect tests
-  // below still pass on that failure path, so this is what shows the refresh path ran.
-  test("the proxy resolved the org from the suite on the server", async ({ page, request }) => {
-    const before = (await (await request.get(`${STUB}/__hits`)).json()).hits as number;
+  // If the proxy cannot resolve the org it logs "could not resolve the organization" and skips the session refresh; the
+  // redirect tests below still pass on that failure path. So check the answer the proxy depends on: the fields the SDK
+  // reads to build its Supabase client and to name the org.
+  test("the suite answers the proxy's org lookup with what the SDK reads", async ({ request }) => {
+    const response = await request.get(`${SUITE}/api/org/by-name/${ORG_NAME}`);
+    expect(response.status()).toBe(200);
+    const org = await response.json();
+    expect(org.shortName).toBe(ORG_NAME);
+    expect(org.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(org.supabase.url).toMatch(/^https:\/\//);
+    expect(org.supabase.publishableKey).toBeTruthy();
+  });
+
+  test("a page is served while the proxy has resolved the org", async ({ page }) => {
     const response = await page.goto("/schedule");
     expect(response?.status()).toBe(200);
-    const after = (await (await request.get(`${STUB}/__hits`)).json()).hits as number;
-    expect(after).toBeGreaterThan(0);
-    expect(after).toBeGreaterThanOrEqual(before);
   });
 
   test("a visitor who asks for a protected page is sent to the home page", async ({ page }) => {

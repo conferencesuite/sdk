@@ -8,8 +8,8 @@ export const json = (route: Route, status: number, body: unknown = {}, headers: 
 
 /** The id the mocked suite gives the example org (the SDK resolves it from the short name; sites never hold it). */
 export const TEST_ORG_ID = "00000000-0000-4000-8000-0000000000aa";
-/** The short name the example site is configured with (`NEXT_PUBLIC_ORG`, set in playwright.config.ts). */
-export const TEST_ORG = "example";
+/** The short name the example site is configured with (`NEXT_PUBLIC_ORG`, set in playwright.config.ts): the sandbox's test organization. */
+export const TEST_ORG = process.env.E2E_ORG ?? "The-Soapbox";
 
 /**
  * What `GET /api/org/by-name/{name}` answers (and, for the older specs, `GET /api/org/{id}`, whose extra fields
