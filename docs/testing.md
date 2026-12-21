@@ -15,9 +15,9 @@ and the example, starts it in production mode, and runs `e2e/*.spec.ts` in Chrom
 The browser's calls to the suite and Supabase are **mocked per spec** (`page.route`, shared CORS helpers in
 `e2e/support/mock.ts`), so no spec writes anything, and nothing needs a database or a Stripe key. The one call a mock can't
 catch is the Next proxy's own, which runs on the server: it asks the suite who the org is (`GET /api/org/by-name/{name}`).
-That goes to the **sandbox** (`https://sandbox.conferencesuite.net`, the suite's test mode: Stripe stubbed, demo data reset
-daily) for its demo organization, **The-Soapbox**; the sandbox only has demo organizations, so those are the only ones the
-specs can use. Override with `E2E_SUITE_URL` and `E2E_ORG`. If the sandbox is down, the proxy's lookup spec fails and the rest
+That goes to the **sandbox** (`https://sandbox.conferencesuite.net`, the suite's test mode: Stripe stubbed), which runs on the
+**live database**. That database supports test organizations, so the specs only ever name a test org (**The-Soapbox**) and only
+read from it; never point `E2E_ORG` at a real organization. Override with `E2E_SUITE_URL` and `E2E_ORG`. If the sandbox is down, the proxy's lookup spec fails and the rest
 still pass. CI runs one job per engine (`.github/workflows/ci.yml`) and uploads the Playwright report when a spec fails.
 
 CI runs the browser jobs inside Playwright's own container image (`mcr.microsoft.com/playwright:v<version>-noble`), so the
