@@ -44,7 +44,7 @@ development mode. More in [Environment setup](../../docs/environment.md).
 
 ## Copying it into your own project
 
-- Replace the `workspace:^` versions in `package.json` with released ones (`yarn add @conferencesuite/ui @conferencesuite/react @conferencesuite/next @conferencesuite/core`).
+- Replace the `workspace:^` versions in `package.json` with released ones (`yarn add`, `npm install` or `pnpm add` with `@conferencesuite/ui @conferencesuite/react @conferencesuite/next @conferencesuite/core`).
 - In `app/globals.css`, point `@source` at `node_modules/@conferencesuite/ui/dist` so Tailwind generates the
   components' classes, and change the two themes to your colors.
 - Install the peer dependencies listed in [Getting started](../../docs/getting-started.md).

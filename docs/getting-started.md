@@ -14,18 +14,37 @@ keep your own design, hosting and domain.
 
 ## Install
 
+Pick your package manager. The three install the same packages.
+
+**Yarn**
+
 ```sh
 yarn add @conferencesuite/core @conferencesuite/react @conferencesuite/ui
 yarn add @conferencesuite/next        # Next.js sites: session refresh and server helpers
 yarn add @supabase/supabase-js @ark-ui/react @stripe/stripe-js lucide-react   # peer dependencies of the UI package
 ```
 
-`npm install` and `pnpm add` install the same packages; CI here uses Yarn, so the other two are not part of the tested set
-(see [Compatibility](compatibility.md)).
+**npm**
+
+```sh
+npm install @conferencesuite/core @conferencesuite/react @conferencesuite/ui
+npm install @conferencesuite/next     # Next.js sites: session refresh and server helpers
+npm install @supabase/supabase-js @ark-ui/react @stripe/stripe-js lucide-react   # npm 7+ adds these on its own; harmless to list
+```
+
+**pnpm**
+
+```sh
+pnpm add @conferencesuite/core @conferencesuite/react @conferencesuite/ui
+pnpm add @conferencesuite/next        # Next.js sites: session refresh and server helpers
+pnpm add @supabase/supabase-js @ark-ui/react @stripe/stripe-js lucide-react   # peer dependencies of the UI package
+```
+
+CI here uses Yarn, so npm and pnpm are not part of the tested set (see [Compatibility](compatibility.md)).
 
 **Peer dependencies.** The packages do not bundle `@supabase/supabase-js`, `@ark-ui/react`, `@stripe/stripe-js` or
 `lucide-react`; your site provides them, so one copy is shared with the rest of your app. npm 7 and later installs them
-for you. **Yarn and pnpm only warn** (Yarn's `YN0002`, "doesn't provide"), so add them yourself with the last line above, or
+for you. **Yarn and pnpm only warn** (Yarn's `YN0002`, "doesn't provide"), so add them yourself with the last command of your block, or
 the build fails on a missing module. A site already has `react`, `react-dom` and (for `@conferencesuite/next`) `next`. Versions:
 
 | Package | Peers |
