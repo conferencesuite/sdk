@@ -23,6 +23,8 @@ before. If a job ever fails with "Executable doesn't exist", the image tag and t
 
 Rules for specs:
 - Every flow runs axe (WCAG 2.0/2.1 A and AA) on each step, plus a keyboard path. A component is not done until both pass.
+- Every component has a spec: `e2e/components.spec.ts` covers `EntryHistory` and `ScheduleBadge` (every state they can show) and the call-for-papers page; the flow specs cover the rest.
+- The flow specs run twice on Chromium: dark (the example's default) and `chromium-light` (`e2e/support/test.ts` sets `data-theme="example-light"` before the page loads), so a contrast bug in either palette is caught.
 - Reduced motion is on in the tests, and the example site honours it, so contrast is never sampled mid-transition.
 - A spec asserts what the suite *returns* is shown, never a rule of its own (database-first).
 - Names, orgs and URLs in mocks are made up (`example.org`).

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
  * in dark and light. The flows (sign-in steps, registration steps, schedule views, ...) are
  * checked inside their own specs; a new component joins one of these lists when it ships.
  */
-const PAGES = ["/", "/register", "/register/status", "/proposals", "/schedule"];
+const PAGES = ["/", "/register", "/register/status", "/proposals", "/proposals/call-for-papers", "/schedule", "/history"];
 
 for (const theme of ["dark", "light"] as const) {
   test.describe(`axe (${theme})`, () => {

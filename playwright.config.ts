@@ -6,8 +6,8 @@ const STUB_PORT = Number(process.env.E2E_STUB_PORT ?? 3199);
 // The browser tests run the example site (examples/next) in production mode against a
 // mocked suite: every request to the suite or Supabase is answered by the spec.
 // Later, contract and end-to-end runs against a long-lived test suite replace the mocks.
-//   yarn test:e2e          Chromium
-//   yarn test:e2e:cross    Chromium, Firefox and WebKit (what CI runs)
+//   yarn test:e2e          Chromium, dark and light
+//   yarn test:e2e:cross    Chromium (both themes), Firefox and WebKit (what CI runs)
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -16,7 +16,14 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["github"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure", reducedMotion: "reduce" },
   projects: [
+    // Dark is the example site's default theme. The `-light` project reruns the flow specs (the ones that import
+    // ./support/test) in the light theme, so every axe check inside a flow covers both themes.
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "chromium-light",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: ["auth", "components", "proposals", "registration", "schedule"].map((n) => `**/${n}.spec.ts`),
+    },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],

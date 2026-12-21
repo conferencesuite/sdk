@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { CORS, json, ORG } from "./support/mock";
 
 const FORM_ID = "11111111-2222-3333-4444-555555555555";
