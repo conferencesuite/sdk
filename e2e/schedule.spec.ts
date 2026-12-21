@@ -276,7 +276,7 @@ test.describe("signed in: the agenda follows you", () => {
   test("signing in merges this device's picks with the account's and pushes the union; toggles sync with the Bearer token", async ({ page }) => {
     const calls = await mockSuite(page, { me: { ids: [id(4)] } });
     await page.setViewportSize({ width: 390, height: 800 });
-    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), ["cs:agenda:" + TEST_ORG, JSON.stringify({ ids: [id(3)], base: [] })] as const);
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), ["cs:agenda:" + TEST_ORG.toLowerCase(), JSON.stringify({ ids: [id(3)], base: [] })] as const);
     await signIn(page);
     await page.goto("/schedule");
     await expect(page.getByText("Your schedule is saved to your account and follows you across devices.")).toBeVisible();

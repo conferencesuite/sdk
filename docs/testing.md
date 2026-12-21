@@ -12,9 +12,13 @@
 client would: it is both the sample to copy and the app the specs run against. `playwright.config.ts` builds the packages
 and the example, starts it in production mode, and runs `e2e/*.spec.ts` in Chromium, Firefox and WebKit.
 
-The suite and Supabase are **mocked per spec** (`page.route`, shared CORS helpers in `e2e/support/mock.ts`), so nothing
-here needs the private suite, a database or a Stripe key. CI runs one job per engine (`.github/workflows/ci.yml`) and
-uploads the Playwright report when a spec fails.
+The browser's calls to the suite and Supabase are **mocked per spec** (`page.route`, shared CORS helpers in
+`e2e/support/mock.ts`), so no spec writes anything, and nothing needs a database or a Stripe key. The one call a mock can't
+catch is the Next proxy's own, which runs on the server: it asks the suite who the org is (`GET /api/org/by-name/{name}`).
+That goes to the **sandbox** (`https://sandbox.conferencesuite.net`, the suite's test mode: Stripe stubbed), which runs on the
+**live database**. That database supports test organizations, so the specs only ever name a test org (**The-Soapbox**) and only
+read from it; never point `E2E_ORG` at a real organization. Override with `E2E_SUITE_URL` and `E2E_ORG`. If the sandbox is down, the proxy's lookup spec fails and the rest
+still pass. CI runs one job per engine (`.github/workflows/ci.yml`) and uploads the Playwright report when a spec fails.
 
 CI runs the browser jobs inside Playwright's own container image (`mcr.microsoft.com/playwright:v<version>-noble`), so the
 browsers and their system libraries are already there: no `playwright install`, no apt. The tag is read from `yarn.lock`

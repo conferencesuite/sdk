@@ -71,8 +71,8 @@ jobs:
           test -n "$version" || { echo "no @playwright/test version in yarn.lock" >&2; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  # The example site (examples/next) on the built packages, against a mocked suite: axe, keyboard and
-  # flow tests in each engine. A long-lived test suite later replaces the mocks for contract and end-to-end runs.
+  # The example site (examples/next) on the built packages, with the browser's calls mocked and the Next proxy's org lookup answered by the sandbox
+  # suite (a demo organization, read-only): axe, keyboard and flow tests in each engine.
   #
   # Runs inside Playwright's own image: the three browsers and their system libraries are already in it, so
   # there is no `playwright install` and no apt (installing the libraries with apt took 13 minutes on a slow
