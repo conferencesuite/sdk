@@ -10,7 +10,6 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
-  workflow_dispatch:
 
 concurrency:
   group: release
