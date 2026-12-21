@@ -5,11 +5,12 @@ browser tests run against.
 
 | Page | What it shows | File |
 |---|---|---|
-| `/` | `RegistrationCta`: a button that follows the registration window | `app/page.tsx` |
+| `/` | `RegistrationCta`: a button that follows the registration window, and `ScheduleBadge` | `app/page.tsx` |
 | `/register` | `RegistrationForm`: tiers, add-ons, access codes and checkout | `app/register/page.tsx` |
 | `/proposals` | `ProposalForm`: a suite form drawn natively, with file uploads | `app/proposals/page.tsx` |
 | `/proposals/<short name or id>` | The same component, with the form named in the address | `app/proposals/[ref]/page.tsx` |
 | `/schedule` | `SchedulePage`: the published program and a personal agenda | `app/schedule/page.tsx` |
+| `/history` | `EntryHistory`: the signed-in person's own entry and its earlier versions | `app/history/page.tsx` |
 | `/account` | A Server Component that knows who is signed in; guests are sent home | `app/account/page.tsx` |
 
 Sign-in (`SuiteAuth`, in `app/layout.tsx`) covers every page, and `proxy.ts` keeps the session fresh.
