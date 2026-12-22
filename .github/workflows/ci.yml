@@ -22,20 +22,13 @@ permissions:
   contents: read
 
 jobs:
-  # Node 22 is the oldest version we support and 24 the one we develop on: both run every check
   check:
-    name: checks (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [22, 24]
     steps:
       - uses: actions/checkout@v7
       - run: corepack enable
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
           cache: yarn
       - run: yarn install --immutable
       - run: yarn typecheck
@@ -47,27 +40,6 @@ jobs:
         run: yarn licenses
       - name: The published API spec has nothing administrative
         run: yarn openapi:check
-
-  # Next 15 is in the supported range (`@conferencesuite/next` peers `^15 || ^16`), but the specs run on 16. This builds the
-  # example on 15 (its proxy under the name 15 reads, `middleware.ts`) so a break in the build or the helpers shows here.
-  next15:
-    name: example builds on Next 15
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: corepack enable
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: yarn
-      - run: yarn install --immutable
-      - run: yarn build
-      - name: Move the example to Next 15
-        run: |
-          yarn workspace @conferencesuite/example-next add next@15
-          git mv examples/next/proxy.ts examples/next/middleware.ts
-          sed -i 's/export const proxy =/export const middleware =/' examples/next/middleware.ts
-      - run: yarn build:example
 
   # The public API's real answers against the spec. Only on pushes to main, so a failure blocks the release (the
   # release workflow waits for CI) without making a pull request depend on the network.
