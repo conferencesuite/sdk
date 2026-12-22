@@ -1,0 +1,45 @@
+{
+  "name": "@conferencesuite/elements",
+  "version": "0.6.0",
+  "description": "Conference Suite web components (<cs-auth>, <cs-schedule>, <cs-registration>) for plain HTML, WordPress and Vue sites.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/conferencesuite/sdk.git"
+  },
+  "bugs": "https://github.com/conferencesuite/sdk/issues",
+  "homepage": "https://github.com/conferencesuite/sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsdown && node build-cdn.mjs && publint",
+    "prepack": "cp ../../LICENSE ../../NOTICE .",
+    "postpack": "rm -f LICENSE NOTICE"
+  },
+  "jsdelivr": "dist/cdn/cs-elements.min.js",
+  "unpkg": "dist/cdn/cs-elements.min.js",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "dependencies": {
+    "@conferencesuite/core": "workspace:^",
+    "lit": "^3.3.0"
+  }
+}

@@ -33,6 +33,10 @@ Internal: `useStableConfig`, `useMediaQuery`.
 
 Internal: the class maps (`ui`, `sch`; theming goes through the daisyUI theme for now), `FieldInput`, the schedule views (`GridView`, `AgendaView`, `BookmarkButton`).
 
+## `@conferencesuite/elements`
+
+Custom elements `<cs-auth>`, `<cs-schedule>`, `<cs-registration>` (attributes and events in the package README), and the classes `CsAuth`, `CsSchedule`, `CsRegistration`, `CsElement`. The CDN files under `dist/cdn/` are part of the package.
+
 ## `@conferencesuite/next`
 
 No root entry, on purpose: the proxy must stay out of client bundles, so each piece has its own path. Public: `@conferencesuite/next/proxy` (`createSuiteProxy`, `ProxyOptions`) and `@conferencesuite/next/server` (`createSuiteServerClient`, `getSuiteUser`). Internal: `updateSession`, `isProtected`, `serverCookieDomain`, `resetServerDomainCache`.

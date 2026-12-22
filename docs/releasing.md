@@ -1,6 +1,6 @@
 # Releasing
 
-Packages: `@conferencesuite/core`, `@conferencesuite/react`, `@conferencesuite/ui` (and `@conferencesuite/next` when it
+Packages: `@conferencesuite/core`, `@conferencesuite/react`, `@conferencesuite/ui`, `@conferencesuite/elements` (and `@conferencesuite/next` when it
 lands). All are published to public npm with `"access": "public"` and **provenance**, from GitHub Actions only.
 
 ## The flow
