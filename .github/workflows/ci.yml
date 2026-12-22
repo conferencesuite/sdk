@@ -67,6 +67,8 @@ jobs:
           # Next 15 needs TypeScript's JS API, which the TypeScript 7 native compiler (used everywhere else here) lacks: use 6
           yarn workspace @conferencesuite/example-next add next@15
           yarn workspace @conferencesuite/example-next add -D typescript@^6
+          # Next 16's generated types declare side-effect CSS imports; 15's don't
+          echo 'declare module "*.css";' > examples/next/css.d.ts
           git mv examples/next/proxy.ts examples/next/middleware.ts
           sed -i 's/export const proxy =/export const middleware =/' examples/next/middleware.ts
       # Next 15 builds with webpack already and has no --webpack flag (the example's own script passes it for 16)
