@@ -1,11 +1,12 @@
-name: API reference
+name: SDK site (API reference and Storybook)
 
-# Publishes openapi/ (the public OpenAPI spec and a Swagger UI page) to GitHub Pages. One-time setup:
+# Publishes two pages to GitHub Pages: the API reference (openapi/, a Swagger UI page, at the root) and Storybook for the
+# web components (storybook/, under /storybook/), each linking to the other. One-time setup:
 # Settings > Pages > Build and deployment > Source: GitHub Actions.
 on:
   push:
     branches: [main]
-    paths: ["openapi/**", ".github/workflows/pages.yml"]
+    paths: ["openapi/**", "storybook/**", "packages/elements/**", "packages/core/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -27,9 +28,22 @@ jobs:
       - uses: actions/checkout@v7
       - name: Nothing administrative in the spec
         run: node scripts/check-openapi.mjs
+      - run: corepack enable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --immutable
+      # The stories import the built elements
+      - run: yarn build
+      - name: Assemble the site (API reference at the root, Storybook under /storybook/)
+        run: |
+          mkdir -p _site
+          cp openapi/index.html openapi/openapi.json _site/
+          yarn workspace @conferencesuite/storybook build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: openapi
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v5

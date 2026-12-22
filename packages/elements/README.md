@@ -46,4 +46,6 @@ Without either, the elements inherit your page's text colour and use a blue acce
 cs-schedule { --cs-accent: #800000; --cs-accent-fg: #fff; }
 ```
 
+Try every element, with a switcher for the org themes, in [Storybook](https://conferencesuite.github.io/sdk/storybook/). The API reference is at [conferencesuite.github.io/sdk](https://conferencesuite.github.io/sdk/).
+
 Licensed under Apache-2.0.

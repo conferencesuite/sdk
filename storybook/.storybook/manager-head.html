@@ -1,0 +1,14 @@
+<style>
+  .cs-switch { position: fixed; top: 10px; right: 16px; z-index: 10; font: 600 13px/1 system-ui, sans-serif; }
+  .cs-switch a { color: #1d4ed8; text-decoration: underline; padding: 6px 4px; }
+</style>
+<script>
+  // The two pages of the site: this one, and the API reference one level up
+  addEventListener("DOMContentLoaded", () => {
+    const d = document.createElement("nav");
+    d.className = "cs-switch";
+    d.setAttribute("aria-label", "Conference Suite SDK site");
+    d.innerHTML = '<a href="../">API reference</a> · <span aria-current="page">Storybook</span>';
+    document.body.appendChild(d);
+  });
+</script>
