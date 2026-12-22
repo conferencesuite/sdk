@@ -67,6 +67,10 @@ jobs:
           yarn workspace @conferencesuite/example-next add next@15
           git mv examples/next/proxy.ts examples/next/middleware.ts
           sed -i 's/export const proxy =/export const middleware =/' examples/next/middleware.ts
+          # Next 15 reads next.config.ts and type-checks through TypeScript's JS API, which TypeScript 7 does not have. The
+          # packages are type-checked by `yarn typecheck`; this job is about Next 15 running the SDK's code.
+          git rm -q examples/next/next.config.ts
+          echo 'export default { typescript: { ignoreBuildErrors: true } };' > examples/next/next.config.mjs
       # Next 15 builds with webpack already and has no --webpack flag (the example's own script passes it for 16)
       - run: yarn workspace @conferencesuite/example-next exec next build
 
