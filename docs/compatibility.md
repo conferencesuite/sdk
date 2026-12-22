@@ -14,15 +14,17 @@ accessibility checks (axe, WCAG 2.0 and 2.1 A and AA) and keyboard-only paths, o
 | Firefox (Gecko) | Firefox | Yes | Latest two major versions |
 | WebKit | Safari (macOS and iOS) | Yes, as Playwright's WebKit build | Latest two major versions |
 
-Real Safari on macOS or iOS, and real mobile devices, are not part of the automated tests; the WebKit engine is.
+Playwright's bundled builds are the latest stable of each engine at the time of the run, so the newest version is the one
+tested; the one before it is supported because the SDK uses no feature that is newer than a year or so (it is plain DOM, `fetch`
+and Stripe's own scripts). Real Safari on macOS or iOS, and real mobile devices, are not part of the automated tests; the WebKit engine is.
 
 ## Runtime and tooling
 
 | | Tested | Supported |
 |---|---|---|
-| Node.js (build and server) | 24 | 22 and newer |
+| Node.js (build and server) | 22 and 24 (every check, on each) | 22 and newer |
 | React | 19 | 19 |
-| Next.js (`@conferencesuite/next`) | 16 (webpack) | 15 and 16 (the package's peer range) |
+| Next.js (`@conferencesuite/next`) | 16 (all specs, webpack); 15 (the example site builds, in CI) | 15 and 16 (the package's peer range) |
 | TypeScript | 7 | Types ship with every package |
 | Tailwind CSS / daisyUI (`@conferencesuite/ui`) | 4 / 5 | 4 / 5 |
 | Package manager | Yarn 4 | npm and pnpm install the same packages |
