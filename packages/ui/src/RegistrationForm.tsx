@@ -7,7 +7,7 @@ import { isAccountExists, registrationMessage } from "@conferencesuite/core/regi
 import { catalogForField, emptySelection, hasSelection, type Selection } from "@conferencesuite/core/registration/catalog";
 import { formatDay } from "@conferencesuite/core/registration/options";
 import type { Details, FieldValue, FormField, Membership } from "@conferencesuite/core/registration/types";
-import { type Errors, isAskable, isEmail, validateDetails, validateValues } from "@conferencesuite/core/registration/validation";
+import { type Errors, buildSubmissionData, isAskable, isEmail, validateDetails, validateValues } from "@conferencesuite/core/registration/validation";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { type RegistrationData, useRegistration } from "@conferencesuite/react/useRegistration";
@@ -231,6 +231,8 @@ function Flow({
         selection,
         details,
         returnUrl: returnUrl(returnPath, formId),
+        // Held with the payment: a bank-transfer payer who never returns still leaves their entry
+        answers: buildSubmissionData(fields, values),
       });
       setClientSecret(secret);
     } catch (e) {

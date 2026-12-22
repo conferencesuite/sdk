@@ -213,6 +213,11 @@ test.describe("guest registration", () => {
       fname: "Ada",
       is_public: true,
     });
+    // The answers travel with the payment (a bank-transfer payer never returns), and the payment item is not one of them
+    const answers = calls.checkout[0].body.answers as { id: string; title: string; value: unknown }[];
+    expect(answers.find((a) => a.id === "q-diet")).toMatchObject({ value: "Vegetarian" });
+    expect(answers.find((a) => a.id === "q-guest")?.value).toEqual([expect.objectContaining({ fname: "Charles", lname: "Babbage" })]);
+    expect(answers.some((a) => a.title === "payment" || a.id === "q-pay")).toBe(false);
     expect(String(calls.checkout[0].body.return_url)).toContain(`/register/status?form_id=${FORM_ID}&session_id={CHECKOUT_SESSION_ID}`);
   });
 

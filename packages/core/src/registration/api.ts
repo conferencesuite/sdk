@@ -6,6 +6,9 @@ import type { Catalog, CheckoutStatus, Details } from "./types";
 // The two generic form calls live in core/forms; registration keeps its old names
 export { getPublicForm as getRegistrationForm, submitForm as submitRegistration } from "../forms/api";
 
+/** One answer, the shape an entry takes (`buildSubmissionData`'s items). */
+export type FormAnswer = { id: string; title: string; value: unknown };
+
 type Fetch = typeof fetch;
 type Deps = { fetch?: Fetch; token?: string | null };
 
@@ -39,11 +42,12 @@ export async function getCatalog(config: ResolvedConfig, code?: string, deps: De
  * add-ons. The suite's guards run here and hold the places for the checkout's life, so a closed window,
  * a sold-out tier, a bad code or an already-registered person comes back as a typed error
  * (`registration_closed`, `sold_out`, `invalid_code`, `already_registered`, ...). Bearer when signed in;
- * guests send their email.
+ * guests send their email. `answers` are the form's other fields (no files, no payment item): with them the suite
+ * still saves the entry for a payer who is sent to a bank-transfer page and never returns.
  */
 export async function createFormCheckout(
   config: ResolvedConfig,
-  input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string; isPublic: boolean },
+  input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string; isPublic: boolean; answers?: FormAnswer[] },
   deps: Deps = {},
 ): Promise<{ clientSecret: string }> {
   const { details } = input;
@@ -63,6 +67,9 @@ export async function createFormCheckout(
         fname: details.fname,
         lname: details.lname,
         institution: details.institution,
+        // Held by the suite with the session, which saves the entry when Stripe reports it complete. Optional: an
+        // older suite ignores it and the entry is saved on return, as before
+        ...(input.answers ? { answers: input.answers } : {}),
       }),
     },
     deps,

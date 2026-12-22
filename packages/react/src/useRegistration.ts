@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createFormCheckout, getCatalog, getCheckoutStatus, getRegistrationForm, submitRegistration } from "@conferencesuite/core/registration/api";
+import { type FormAnswer, createFormCheckout, getCatalog, getCheckoutStatus, getRegistrationForm, submitRegistration } from "@conferencesuite/core/registration/api";
 import { resolveOrg } from "@conferencesuite/core/org";
 import { createDraftStore } from "@conferencesuite/core/registration/draft";
 import { registrationMessage } from "@conferencesuite/core/registration/errors";
@@ -40,7 +40,7 @@ export function useRegistrationActions(rawConfig: SuiteConfig) {
   return useMemo(
     () => ({
       drafts,
-      async checkout(input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string }) {
+      async checkout(input: { formId: string; fieldId: string; selection: Selection; details: Details; returnUrl: string; answers?: FormAnswer[] }) {
         const token = await tokenRef.current();
         return createFormCheckout(await resolveOrg(config), { ...input, isPublic: true }, { token });
       },
