@@ -206,6 +206,17 @@ describe("api", () => {
     expect(new Headers((g.mock.calls[0] as unknown as [string, RequestInit])[1].headers).get("Authorization")).toBe("Bearer tok");
   });
 
+  it("sends the answers with the checkout, and leaves the field out when there are none (older callers)", async () => {
+    const sel = { tierOfferId: "o-ec", addons: {}, code: "" };
+    const answers = [{ id: "q1", title: "Diet", value: "vegan" }];
+    const withAnswers = reply(200, { clientSecret: "cs" });
+    await createFormCheckout(config, { formId: "f", fieldId: "p", selection: sel, details, returnUrl: "https://x/y", isPublic: true, answers }, { fetch: withAnswers });
+    expect(JSON.parse(((withAnswers.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string).answers).toEqual(answers);
+    const without = reply(200, { clientSecret: "cs" });
+    await createFormCheckout(config, { formId: "f", fieldId: "p", selection: sel, details, returnUrl: "https://x/y", isPublic: true }, { fetch: without });
+    expect("answers" in JSON.parse(((without.mock.calls[0] as unknown as [string, RequestInit])[1].body) as string)).toBe(false);
+  });
+
   it("submits as a guest with user_json, and as a member without it", async () => {
     const guest = reply(201, { id: "s1" });
     await submitRegistration(config, { formId: "f", data: [], guest: details }, { fetch: guest });
