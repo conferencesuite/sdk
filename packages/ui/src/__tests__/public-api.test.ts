@@ -6,7 +6,7 @@ describe("ui public API", () => {
   it("exports exactly the documented names", () => {
     expect(Object.keys(api).sort()).toEqual(
       [
-        "AuthButton", "AuthDialog", "AuthNotice", "CatalogPicker", "CheckoutMount", "EntryHistory", "PaymentStatus", "ProposalForm",
+        "AuthButton", "AuthDialog", "AuthNotice", "CatalogPicker", "CheckoutMount", "EntryHistory", "OrgTheme", "PaymentStatus", "ProposalForm",
         "RegistrationBadge", "RegistrationCta", "RegistrationDate", "RegistrationForm", "ScheduleBadge", "SchedulePage",
         "SessionDialog", "SuiteAuth",
       ].sort(),

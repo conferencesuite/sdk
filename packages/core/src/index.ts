@@ -8,6 +8,8 @@
 export { SuiteError, toSuiteError } from "./errors";
 export type { ResolvedConfig, SuiteConfig } from "./types";
 export { resolveOrg } from "./org";
+export { orgThemeVars } from "./theme";
+export type { OrgThemeMode } from "./theme";
 
 // Auth
 export { checkEmail, getOrg, linkAccount } from "./auth/api";

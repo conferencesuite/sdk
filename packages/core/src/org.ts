@@ -9,6 +9,7 @@ type OrgResponse = {
   shortName: string;
   shortNameLabel: string;
   timezone: string;
+  theme?: Record<string, unknown>;
   currency: string;
   supabase: { url: string; publishableKey: string };
 };
@@ -73,6 +74,7 @@ async function load(config: SuiteConfig, doFetch: Fetch): Promise<ResolvedConfig
     shortName: body.shortName,
     label: body.shortNameLabel,
     timezone: body.timezone,
+    theme: body.theme && typeof body.theme === "object" ? body.theme : {},
     currency: body.currency,
   };
 }
