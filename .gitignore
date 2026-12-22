@@ -19,3 +19,4 @@ packages/*/LICENSE
 packages/*/NOTICE
 test-results
 playwright-report
+_site/

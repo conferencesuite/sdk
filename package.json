@@ -5,6 +5,7 @@
   "packageManager": "yarn@4.19.0",
   "workspaces": [
     "packages/*",
+    "storybook",
     "examples/*"
   ],
   "scripts": {
