@@ -30,5 +30,7 @@ export type ResolvedConfig = SuiteConfig & {
   /** What people read: email sender, headings */
   label: string;
   timezone: string;
+  /** The org's chosen colours (`{}` when it has none). Validated by the suite; `orgThemeVars` checks again before use. */
+  theme?: Record<string, unknown>;
   currency: string;
 };

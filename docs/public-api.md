@@ -10,7 +10,7 @@ Adding a name is a minor bump; removing or changing one is a breaking change. Pr
 
 | Area | Names |
 |---|---|
-| Config, errors | `SuiteConfig` (`org` short name, `suiteUrl`, optional `cookieDomain`, `registrationFormId`), `resolveOrg`, `ResolvedConfig` (what the calls below take; get it from `resolveOrg`, never build one by hand), `SuiteError`, `toSuiteError` |
+| Config, errors | `SuiteConfig` (`org` short name, `suiteUrl`, optional `cookieDomain`, `registrationFormId`), `resolveOrg`, `orgThemeVars`, `OrgThemeMode`, `ResolvedConfig` (what the calls below take; get it from `resolveOrg`, never build one by hand), `SuiteError`, `toSuiteError` |
 | Auth | `createAuthService`, `AuthService`, `SignInResult`, `SignUpResult`, `createSuiteSession`, `SuiteSession`, `checkEmail`, `getOrg`, `OrgPublic`, `linkAccount` |
 | Registration | `getCatalog`, `createFormCheckout`, `getCheckoutStatus`, `getMembership`, `getProfile`, `registrationState`, `RegistrationState`, `formatDay`, `registrationMessage`, `RegistrationCode`, `isAccountExists`; types `Catalog`, `CatalogTier`, `CatalogAddon`, `CatalogOffer`, `Selection`, `RegistrationWindow`, `Membership`, `CheckoutStatus` |
 | Forms | `getPublicForm`, `submitForm`, `PublicForm`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData`, `checkUploads`, `signUploads`, `uploadFiles`, `getEntryHistory`, `EntryVersion`, `FileCheck`, `SignedUpload`, `UploadItem`, `UploadOutcome`, `UploadProgress` |
@@ -23,13 +23,13 @@ Internal: `putFile` and `PutFile` (the sender, replaceable in tests), the auth s
 
 ## `@conferencesuite/react`
 
-`AuthProvider`, `useAuth`, `AuthApi`, `useOrgConfig`, `OrgConfig`, `useRegistration`, `useRegistrationActions`, `useRegistrationState`, `RegistrationData`, `RegistrationLoad`, `useSuiteForm` (returns `retryFiles` as well), `FormLoad`, `useEntryHistory`, `HistoryLoad`, `useSchedule`, `ScheduleLoad`, `useAgenda`, `SyncState`.
+`AuthProvider`, `useAuth`, `AuthApi`, `useOrgConfig`, `OrgConfig`, `useOrgTheme`, `useRegistration`, `useRegistrationActions`, `useRegistrationState`, `RegistrationData`, `RegistrationLoad`, `useSuiteForm` (returns `retryFiles` as well), `FormLoad`, `useEntryHistory`, `HistoryLoad`, `useSchedule`, `ScheduleLoad`, `useAgenda`, `SyncState`.
 
 Internal: `useStableConfig`, `useMediaQuery`.
 
 ## `@conferencesuite/ui`
 
-`SuiteAuth`, `AuthButton`, `AccountLink`, `AuthDialog`, `AuthNotice`, `RegistrationForm`, `RegistrationCta`, `RegistrationDate`, `RegistrationBadge`, `CatalogPicker`, `CheckoutMount`, `PaymentStatus`, `ProposalForm`, `EntryHistory`, `SchedulePage`, `ScheduleBadge`, `SessionDialog`.
+`SuiteAuth`, `OrgTheme`, `AuthButton`, `AccountLink`, `AuthDialog`, `AuthNotice`, `RegistrationForm`, `RegistrationCta`, `RegistrationDate`, `RegistrationBadge`, `CatalogPicker`, `CheckoutMount`, `PaymentStatus`, `ProposalForm`, `EntryHistory`, `SchedulePage`, `ScheduleBadge`, `SessionDialog`.
 
 Internal: the class maps (`ui`, `sch`; theming goes through the daisyUI theme for now), `FieldInput`, the schedule views (`GridView`, `AgendaView`, `BookmarkButton`).
 

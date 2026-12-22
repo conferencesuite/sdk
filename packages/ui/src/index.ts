@@ -8,6 +8,7 @@ export { AuthDialog } from "./AuthDialog";
 export { AuthNotice } from "./AuthNotice";
 export { CatalogPicker } from "./CatalogPicker";
 export { CheckoutMount } from "./CheckoutMount";
+export { OrgTheme } from "./OrgTheme";
 export { PaymentStatus } from "./PaymentStatus";
 export { EntryHistory } from "./EntryHistory";
 export { ProposalForm } from "./ProposalForm";
