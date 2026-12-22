@@ -67,7 +67,8 @@ jobs:
           yarn workspace @conferencesuite/example-next add next@15
           git mv examples/next/proxy.ts examples/next/middleware.ts
           sed -i 's/export const proxy =/export const middleware =/' examples/next/middleware.ts
-      - run: yarn build:example
+      # Next 15 builds with webpack already and has no --webpack flag (the example's own script passes it for 16)
+      - run: yarn workspace @conferencesuite/example-next exec next build
 
   # The public API's real answers against the spec. Only on pushes to main, so a failure blocks the release (the
   # release workflow waits for CI) without making a pull request depend on the network.
