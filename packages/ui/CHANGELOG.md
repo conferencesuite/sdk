@@ -1,5 +1,17 @@
 # @conferencesuite/ui
 
+## 0.8.0
+
+### Minor Changes
+
+- 8ce1f23: Org themes reach the components. The org's colours (chosen in the suite's organization settings) are now part of the resolved config (`theme`), `orgThemeVars` turns them into daisyUI variables, and `<OrgTheme config={...} />` (or `useOrgTheme`) paints every SDK component on the page with them. Opt in: a site with its own look simply leaves it out. `mode="full"` also takes the org's page, card and text colours.
+
+### Patch Changes
+
+- Updated dependencies [8ce1f23]
+  - @conferencesuite/core@0.8.0
+  - @conferencesuite/react@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
