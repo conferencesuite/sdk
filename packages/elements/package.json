@@ -1,6 +1,6 @@
 {
   "name": "@conferencesuite/elements",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Conference Suite web components (<cs-auth>, <cs-schedule>, <cs-registration>) for plain HTML, WordPress and Vue sites.",
   "license": "Apache-2.0",
   "type": "module",
