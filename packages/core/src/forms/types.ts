@@ -11,4 +11,9 @@ export type PublicForm = {
   schema: FormField[] | null;
   /** On: each submit adds an entry. Off: submitting again replaces the person's entry. */
   allow_multiple?: boolean;
+  /** The banner this form shows (its own or the conference's), already decided by the suite; null or absent for none */
+  banner?: FormBanner | null;
 };
+
+/** A public image (PNG, JPEG or WebP, recommended 1600x400). An empty `alt` means the image is decorative. */
+export type FormBanner = { url: string; alt: string };

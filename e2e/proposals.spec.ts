@@ -10,7 +10,7 @@ const FIELDS = [
   { id: "q-abs", type: "textarea", title: "Summary", description: "", required: true },
 ];
 
-type Mock = { isPublic?: boolean; schema?: unknown[]; allowMultiple?: boolean; emailStatus?: number; submit?: { status: number; body: unknown } };
+type Mock = { banner?: { url: string; alt: string } | null; isPublic?: boolean; schema?: unknown[]; allowMultiple?: boolean; emailStatus?: number; submit?: { status: number; body: unknown } };
 
 async function mockSuite(page: Page, m: Mock = {}) {
   const submits: { headers: Record<string, string>; body: Record<string, unknown> }[] = [];
@@ -30,6 +30,7 @@ async function mockSuite(page: Page, m: Mock = {}) {
       meta: { title: "Proposals", public: m.isPublic ?? true },
       schema: m.schema ?? FIELDS,
       allow_multiple: m.allowMultiple ?? false,
+      banner: m.banner ?? null,
     });
   });
   await page.route("**/api/auth/**", (r) =>
@@ -46,6 +47,46 @@ async function fill(page: Page) {
   await page.getByLabel(/Session title/).fill("Weaving numbers");
   await page.getByLabel(/Summary/).fill("How the loom inspired the engine.");
 }
+
+// A 1x1 PNG, so the banner loads without leaving the test
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==", "base64");
+
+test.describe("the form banner", () => {
+  test("spans the card edge to edge, is rounded on top only and can't be selected or dragged", async ({ page }) => {
+    await mockSuite(page, { banner: { url: "https://files.example.test/banner.png", alt: "Annual meeting" } });
+    await page.route("https://files.example.test/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: PIXEL }));
+    await page.goto("/proposals");
+    const banner = page.getByTestId("form-banner");
+    await expect(banner).toBeVisible();
+    await expect(banner).toHaveAttribute("alt", "Annual meeting");
+    const card = page.getByRole("form", { name: "Your details" });
+    const [b, c] = await Promise.all([banner.boundingBox(), card.boundingBox()]);
+    // Inside the 1px card border and nothing else: no side or top margin
+    expect(Math.abs(b!.x - c!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(b!.y - c!.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(b!.width - c!.width)).toBeLessThanOrEqual(2);
+    const style = await banner.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { tl: s.borderTopLeftRadius, tr: s.borderTopRightRadius, bl: s.borderBottomLeftRadius, br: s.borderBottomRightRadius, mt: s.marginTop, ml: s.marginLeft, mr: s.marginRight, mb: s.marginBottom, select: s.userSelect, events: s.pointerEvents };
+    });
+    expect(parseFloat(style.tl)).toBeGreaterThan(0);
+    expect(parseFloat(style.tr)).toBeGreaterThan(0);
+    expect(parseFloat(style.bl)).toBe(0);
+    expect(parseFloat(style.br)).toBe(0);
+    expect([style.mt, style.ml, style.mr]).toEqual(["0px", "0px", "0px"]);
+    expect(parseFloat(style.mb)).toBeGreaterThan(0);
+    expect(style.select).toBe("none");
+    expect(style.events).toBe("none");
+    await expect(banner).toHaveAttribute("draggable", "false");
+  });
+
+  test("a form without one shows none", async ({ page }) => {
+    await mockSuite(page);
+    await page.goto("/proposals");
+    await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
+    await expect(page.getByTestId("form-banner")).toHaveCount(0);
+  });
+});
 
 test.describe("the proposal form", () => {
   test("a guest submits it natively, and it has no axe violations", async ({ page }) => {

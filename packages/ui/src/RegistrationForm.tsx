@@ -12,6 +12,7 @@ import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { type RegistrationData, useRegistration } from "@conferencesuite/react/useRegistration";
 import { ui } from "./classes";
+import { FormBanner } from "./FormBanner";
 import { CatalogPicker } from "./CatalogPicker";
 import { CheckoutMount } from "./CheckoutMount";
 import { FieldInput } from "./fields";
@@ -326,6 +327,7 @@ function Flow({
   const heading = "Your details";
   return (
     <form onSubmit={next} noValidate className={`${ui.section}`} aria-label={heading}>
+      <FormBanner banner={data.form?.banner} />
       <div className="card-body gap-5">
         <h2 id={`${uid}-details-h`} ref={headingRef} tabIndex={-1} className="text-2xl outline-none">
           {heading}
