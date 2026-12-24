@@ -44,6 +44,32 @@ Signed-in people submit under their account and the suite emails a confirmation.
 already has an account is asked to sign in first. File fields upload straight to storage through links the suite signs, with
 progress and a retry for any file that fails. A form with a payment field falls back to `fallbackUrl`.
 
+## Your banner
+
+If the organizer has set a banner (a conference banner, or one for this form), `ProposalForm` and `RegistrationForm` (its
+details step) show it as the first thing in the form's card. There is nothing to configure:
+
+- it spans the card edge to edge, with rounded corners at the top and no margin except below it;
+- it cannot be selected, dragged or long-pressed, so it behaves like part of the page, not a picture to pick up;
+- its description is read by screen readers, unless the organizer marked it decorative (an empty description);
+- a form with no banner looks exactly as before.
+
+The recommended size is 1600 by 400 (PNG, JPEG or WebP, up to 2 MB). A banner of another shape is shown whole, not cropped.
+To draw it yourself, read `banner` (`{ url, alt }` or `null`) from `useSuiteForm(...).load.form`, or from `getPublicForm` in `core`.
+
+## Your colours
+
+The organizer chooses the conference's colours in the suite. Add `<OrgTheme config={suiteConfig} />` once, near the top of
+the app, and every SDK component is painted with them (the suite only stores colours that meet WCAG AA contrast).
+
+```tsx
+<OrgTheme config={suiteConfig} />               // the accent colour and the text on it
+<OrgTheme config={suiteConfig} mode="full" />   // also the page, card and text colours
+```
+
+Without it the components use your own daisyUI theme. In a hook: `useOrgTheme(config, mode)`. Without React:
+`orgThemeVars(theme, mode)` gives you the CSS variables to set yourself.
+
 ## A person's entry and its history
 
 Saving a form again keeps the earlier version and its files. Show them:
@@ -73,7 +99,7 @@ a print layout.
 "use client";
 import { useRegistrationState } from "@conferencesuite/react";
 
-export function Banner() {
+export function RegistrationNotice() {
   const state = useRegistrationState(suiteConfig); // null while loading
   // The suite's answer: "open", "opens_soon", "closed" or "unavailable". Word it; do not recompute it.
   if (!state) return null;
@@ -82,6 +108,21 @@ export function Banner() {
 ```
 
 Small ready-made pieces exist too: `RegistrationCta`, `RegistrationBadge`, `RegistrationDate`, `ScheduleBadge`.
+
+## Web components (no React)
+
+For a site that is not React (plain HTML, WordPress, Vue), `@conferencesuite/elements` gives you custom elements:
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/npm/@conferencesuite/elements"></script>
+
+<cs-registration org="YOUR-SHORT-NAME" register-href="/register" theme="org"></cs-registration>
+<cs-schedule org="YOUR-SHORT-NAME" theme="org"></cs-schedule>
+<cs-auth org="YOUR-SHORT-NAME"></cs-auth>
+```
+
+`theme="org"` uses the organizer's colours. The attributes, events and theming variables are in the
+[package README](../packages/elements/README.md).
 
 ## Server Components (Next.js)
 

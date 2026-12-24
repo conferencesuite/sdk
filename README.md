@@ -14,9 +14,10 @@
 [![@conferencesuite/react](https://img.shields.io/npm/v/@conferencesuite/react?label=react)](https://www.npmjs.com/package/@conferencesuite/react)
 [![@conferencesuite/ui](https://img.shields.io/npm/v/@conferencesuite/ui?label=ui)](https://www.npmjs.com/package/@conferencesuite/ui)
 [![@conferencesuite/next](https://img.shields.io/npm/v/@conferencesuite/next?label=next)](https://www.npmjs.com/package/@conferencesuite/next)
+[![@conferencesuite/elements](https://img.shields.io/npm/v/@conferencesuite/elements?label=elements)](https://www.npmjs.com/package/@conferencesuite/elements)
 
 Client libraries and UI for sites that run on the [Conference Suite](https://www.conferencesuite.net):
-sign-in, registration, forms, schedule and recordings, themed through CSS variables.
+sign-in, registration, forms, schedule and recordings, in your organization's own colours and with its banner.
 
 > **Status: preparing 1.0.** The packages are published and in production on real conference sites. Until 1.0, a
 > minor version may contain breaking changes, listed in the changelog. See the [support policy](docs/support-policy.md).
@@ -24,7 +25,7 @@ sign-in, registration, forms, schedule and recordings, themed through CSS variab
 ## Start here
 
 1. [Getting started](docs/getting-started.md): install, configure, first page.
-2. [Usage examples](docs/usage.md): sign-in, proposals, schedule, entry history, core without React.
+2. [Usage examples](docs/usage.md): sign-in, proposals, your colours and banner, schedule, entry history, web components, core without React.
 3. [Environment setup](docs/environment.md): variables, CORS, shared sign-in, dynamic and static sites.
 4. [Compatibility](docs/compatibility.md): the browsers, runtimes and tools that are tested and supported.
 5. [API reference](https://conferencesuite.github.io/sdk/) and the [public API](docs/public-api.md).
@@ -41,8 +42,9 @@ what the database decided. It holds no secrets and no business rules.
 |---|---|
 | `@conferencesuite/core` | Plain TypeScript: API client, auth state machine, registration and schedule logic, schemas |
 | `@conferencesuite/react` | Hooks over `core` |
-| `@conferencesuite/ui` | Accessible components (Tailwind + Ark UI), themed with `--cs-*` variables |
+| `@conferencesuite/ui` | Accessible components (Tailwind + daisyUI classes, Ark UI), painted with the org's colours (`OrgTheme`) and showing its form banner |
 | `@conferencesuite/next` | Session and proxy helpers for Next.js |
+| `@conferencesuite/elements` | Web components (`<cs-auth>`, `<cs-schedule>`, `<cs-registration>`) for sites without React |
 | `openapi/` | The published API contract |
 
 Every release is published from GitHub Actions with npm provenance, after the types, unit tests, build, licence audit and the

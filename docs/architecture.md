@@ -1,11 +1,11 @@
 # Architecture
 
-The SDK is three packages with a one-way dependency: `core` <- `react` <- `ui`.
+The SDK is five packages. Three depend one way: `core` <- `react` <- `ui`. `next` adds Next.js helpers over `core`, and `elements` wraps the same logic as web components.
 
 - `@conferencesuite/core` (`packages/core`): plain TypeScript, no React. API client, auth state machine,
   registration, forms and schedule logic, cookie-domain, schemas. Only `fetch` and an injected storage are assumed.
 - `@conferencesuite/react` (`packages/react`): hooks over `core`.
-- `@conferencesuite/ui` (`packages/ui`): Tailwind + Ark UI components over the hooks. Themed with `--cs-*` CSS variables.
+- `@conferencesuite/ui` (`packages/ui`): Tailwind + Ark UI components over the hooks. They paint with daisyUI's `primary` and `base` colour variables, so your own daisyUI theme styles them, and `OrgTheme` replaces those variables with the colours the organization chose in the suite. A form's banner comes from the suite (`PublicForm.banner`) and `FormBanner` draws it. `@conferencesuite/elements` (`packages/elements`) is separate: Lit custom elements themed with `--cs-*` variables.
 - **Config is the site's.** Nothing in the SDK reads `process.env`: the site builds a `SuiteConfig` (see
   `examples/next/suite.config.ts`) and passes it in. It holds the org's **short name** (`org`) and the suite's address,
   nothing else that identifies the org: the SDK asks the suite who `org` is (`resolveOrg`, `GET /api/org/by-name/{name}`)
@@ -32,4 +32,6 @@ comes before 1.0.
 - `core/schedule`: public schedule fetch (ETag), filters and search, agenda conflicts, local-first agenda with 3-way merge, time zones, theme variables (M3c).
 - `react/`: `AuthProvider`, `useRegistration`, `useSchedule`, `useAgenda`, `useStableConfig`, `useMediaQuery`.
 - `next/`: `@conferencesuite/next`: `proxy` (session refresh and optional route protection, uses the shared-cookie domain) and `server` (a Supabase client and `getSuiteUser` for Server Components); the only package that imports `next`.
+- `core/theme` and `react/useOrgTheme`: the org's colours (`orgThemeVars`: only a `#rrggbb` is ever written into a style; an incomplete theme is ignored whole) applied to `<html>` for the lifetime of `OrgTheme`.
+- Banners: `PublicForm.banner` is the banner the suite chose for the form (its own, the conference's, or none). `ProposalForm` and the details step of `RegistrationForm` show it as the first thing in the card: edge to edge, rounded at the top only, with space only below it, and not selectable or draggable.
 - `ui/`: `SuiteAuth`/`AuthDialog`, `RegistrationForm` (details, then `CatalogPicker`: tiers, add-ons with quantity steppers, access code, total; then payment)/`PaymentStatus`/`CheckoutMount`, `ProposalForm` (any public form except one with a payment field; file fields are checked with the suite when picked and uploaded after the answers are saved, with progress announced in a polite live region and a retry for files that failed; Bearer when signed in), `SchedulePage` (grid, agenda, dialog, print), small badges and CTAs that read the suite's state.
