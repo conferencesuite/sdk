@@ -14,6 +14,7 @@ import {
   validateDetails,
   validateValues,
 } from "@conferencesuite/core/registration/validation";
+import type { FormBanner as BannerData } from "@conferencesuite/core/forms/types";
 import type { SuiteConfig } from "@conferencesuite/core/types";
 import { useAuth } from "@conferencesuite/react/AuthProvider";
 import { type UploadProgress, dropzoneSlots, fileSubmissionData, validateFiles } from "@conferencesuite/core/forms/upload";
@@ -21,6 +22,7 @@ import { useSuiteForm } from "@conferencesuite/react/useProposalForm";
 import { ui } from "./classes";
 import { FieldInput } from "./fields";
 import { FileField } from "./FileField";
+import { FormBanner } from "./FormBanner";
 
 type FailedFile = { slot: number; title: string; message: string; file: File };
 
@@ -88,17 +90,19 @@ export function ProposalForm({
       </div>
     );
   }
-  return <Filled config={config} fields={fields} allowMultiple={!!load.form.allow_multiple} isPublic={!!load.form.meta.public} form={form} />;
+  return <Filled config={config} banner={load.form.banner} fields={fields} allowMultiple={!!load.form.allow_multiple} isPublic={!!load.form.meta.public} form={form} />;
 }
 
 function Filled({
   config,
+  banner,
   fields,
   allowMultiple,
   isPublic,
   form,
 }: {
   config: SuiteConfig;
+  banner?: BannerData | null;
   fields: FormField[];
   allowMultiple: boolean;
   isPublic: boolean;
@@ -335,6 +339,7 @@ function Filled({
   const heading = signedIn ? "Submitting as" : "Your details";
   return (
     <form onSubmit={onSubmit} noValidate className={ui.section} aria-label={heading}>
+      <FormBanner banner={banner} />
       <div className="card-body gap-5">
         <h2 id={`${uid}-h`} className="text-2xl">
           {heading}

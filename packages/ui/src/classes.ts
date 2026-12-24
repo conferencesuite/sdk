@@ -33,6 +33,8 @@ export const ui = {
   textarea: "textarea textarea-bordered w-full min-h-28",
   secondary: "btn btn-ghost",
   section: "card card-border bg-base-100/80 backdrop-blur-md",
+  // First child of a form card: edge to edge, rounded at the top only, space only below, never selectable or draggable
+  banner: "block w-full h-auto mb-4 rounded-t-box select-none pointer-events-none [-webkit-user-drag:none] [-webkit-touch-callout:none]",
   // A read-only "who" card (signed-in person), compact
   personCard: "flex items-start gap-3 rounded-box border border-base-300 bg-base-200/60 p-3",
   personAvatar: "grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-sm font-semibold text-base-content",

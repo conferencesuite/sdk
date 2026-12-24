@@ -110,6 +110,27 @@ export default function Page() {
 That page shows the organization's tiers and add-ons, takes an access code, collects the details, and hands off to Stripe
 checkout. Whether registration is open, full, closed, or already done for this person is decided by the suite.
 
+## Your colours and your banner
+
+Both are set by the organizer in the suite and reach your site on their own.
+
+```tsx
+// app/layout.tsx, next to SuiteAuth
+import { OrgTheme, SuiteAuth } from "@conferencesuite/ui";
+
+<SuiteAuth config={suiteConfig}>
+  <OrgTheme config={suiteConfig} />   {/* optional: paints every SDK component in the org's colours */}
+  {children}
+</SuiteAuth>
+```
+
+`OrgTheme` is opt in; leave it out and the components use your own daisyUI theme. The form banner needs nothing from you:
+when the organizer has set one for a form (or for the conference), `ProposalForm` and `RegistrationForm` show it across the top
+of the form's card. See [Usage examples](usage.md#your-banner).
+
+No React? [`@conferencesuite/elements`](../packages/elements/README.md) gives you `<cs-registration>`, `<cs-schedule>` and
+`<cs-auth>` for any page that can load a script.
+
 ## Next
 
 - [Usage examples](usage.md): sign-in, proposals and other forms, the schedule, a person's entry history, and using the

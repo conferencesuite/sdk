@@ -13,7 +13,7 @@ Adding a name is a minor bump; removing or changing one is a breaking change. Pr
 | Config, errors | `SuiteConfig` (`org` short name, `suiteUrl`, optional `cookieDomain`, `registrationFormId`), `resolveOrg`, `orgThemeVars`, `OrgThemeMode`, `ResolvedConfig` (what the calls below take; get it from `resolveOrg`, never build one by hand), `SuiteError`, `toSuiteError` |
 | Auth | `createAuthService`, `AuthService`, `SignInResult`, `SignUpResult`, `createSuiteSession`, `SuiteSession`, `checkEmail`, `getOrg`, `OrgPublic`, `linkAccount` |
 | Registration | `getCatalog`, `createFormCheckout`, `getCheckoutStatus`, `getMembership`, `getProfile`, `registrationState`, `RegistrationState`, `formatDay`, `registrationMessage`, `RegistrationCode`, `isAccountExists`; types `Catalog`, `CatalogTier`, `CatalogAddon`, `CatalogOffer`, `Selection`, `RegistrationWindow`, `Membership`, `CheckoutStatus` |
-| Forms | `getPublicForm`, `submitForm`, `PublicForm`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData`, `checkUploads`, `signUploads`, `uploadFiles`, `getEntryHistory`, `EntryVersion`, `FileCheck`, `SignedUpload`, `UploadItem`, `UploadOutcome`, `UploadProgress` |
+| Forms | `getPublicForm`, `submitForm`, `PublicForm` (with `banner`), `FormBanner`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData`, `checkUploads`, `signUploads`, `uploadFiles`, `getEntryHistory`, `EntryVersion`, `FileCheck`, `SignedUpload`, `UploadItem`, `UploadOutcome`, `UploadProgress` |
 | Schedule | `getSchedule`, `getMyAgenda`, `putMyAgenda`, `publicFeedUrl`, `webcalUrl`; types `Schedule`, `ScheduleSession`, `ScheduleRoom`, `ScheduleTrack`, `ScheduleSpeaker`, `ScheduleTheme`, `Filters` |
 | Money, names | `formatMoney`, `toMinor`, `fromMinor`, `CurrencyCode`, `institutionOk`, `nameOk` |
 
@@ -31,7 +31,7 @@ Internal: `useStableConfig`, `useMediaQuery`.
 
 `SuiteAuth`, `OrgTheme`, `AuthButton`, `AccountLink`, `AuthDialog`, `AuthNotice`, `RegistrationForm`, `RegistrationCta`, `RegistrationDate`, `RegistrationBadge`, `CatalogPicker`, `CheckoutMount`, `PaymentStatus`, `ProposalForm`, `EntryHistory`, `SchedulePage`, `ScheduleBadge`, `SessionDialog`.
 
-Internal: the class maps (`ui`, `sch`; theming goes through the daisyUI theme for now), `FieldInput`, the schedule views (`GridView`, `AgendaView`, `BookmarkButton`).
+Internal: the class maps (`ui`, `sch`; theming goes through the daisyUI theme, or `OrgTheme`), `FormBanner` (drawn for you by the form components), `FieldInput`, the schedule views (`GridView`, `AgendaView`, `BookmarkButton`).
 
 ## `@conferencesuite/elements`
 
