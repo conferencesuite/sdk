@@ -1,5 +1,17 @@
 # @conferencesuite/ui
 
+## 0.9.0
+
+### Minor Changes
+
+- 1c92a3b: `ProposalForm` and `RegistrationForm` show the form's banner (the suite's `banner` on `GET /api/form`) as the first thing in the form card: edge to edge, rounded at the top only, with space only below it, and not selectable or draggable. A form without a banner looks as before. core: `PublicForm.banner` and the `FormBanner` type.
+
+### Patch Changes
+
+- Updated dependencies [1c92a3b]
+  - @conferencesuite/core@0.9.0
+  - @conferencesuite/react@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes
