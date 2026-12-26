@@ -33,10 +33,28 @@ function operation(path: string, method: string): Operation {
   return op;
 }
 
+/**
+ * The suite is a real server behind Netlify's edge: a cold start or a slow edge node must not fail the nightly run. Each
+ * request gets 15 seconds and one more try after a timeout, a dropped connection or a gateway error (502, 503, 504).
+ * Anything else, including a 500 or a body that breaks the contract, is returned as it came and fails the test.
+ */
+async function get(url: string, init: RequestInit = {}): Promise<Response> {
+  let last: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+      if (![502, 503, 504].includes(res.status) || attempt === 1) return res;
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
+}
+
 /** Call one operation and check the status and body against the contract. Returns what came back. */
 async function check(path: string, method: string, url: string, init: RequestInit = {}) {
   const op = operation(path, method);
-  const res = await fetch(`${SUITE_URL}${url}`, init);
+  const res = await get(`${SUITE_URL}${url}`, init);
   const status = String(res.status);
   const documented = op.responses[status];
   expect(documented, `${op.operationId}: status ${status} is not documented (documented: ${Object.keys(op.responses).join(", ")})`).toBeTruthy();
@@ -84,9 +102,9 @@ describe(`public API contract against ${SUITE_URL}`, () => {
   it("isolation: two organizations never get each other's schedule (a shared cache keyed without the query would)", async () => {
     const [a, b] = await Promise.all(
       [ORG_ID, OTHER_ORG_ID].map(async (org) => {
-        const res = await fetch(`${SUITE_URL}/api/schedule?org_id=${org}&cb=${Date.now()}`);
+        const res = await get(`${SUITE_URL}/api/schedule?org_id=${org}&cb=${Date.now()}`);
         // Without the cache-buster the edge answers: that is the request a visitor makes
-        const plain = await fetch(`${SUITE_URL}/api/schedule?org_id=${org}`);
+        const plain = await get(`${SUITE_URL}/api/schedule?org_id=${org}`);
         return { fresh: res.ok ? await res.json() : null, plain: plain.ok ? await plain.json() : null };
       }),
     );
@@ -110,7 +128,7 @@ describe(`public API contract against ${SUITE_URL}`, () => {
   });
 
   it("getForm: a public form, by short name or id (skipped until the org has one)", async () => {
-    const list = await fetch(`${SUITE_URL}/api/form?org_id=${ORG_ID}`);
+    const list = await get(`${SUITE_URL}/api/form?org_id=${ORG_ID}`);
     const forms = list.ok ? ((await list.json()) as { id: string }[]) : [];
     if (!forms.length) return; // nothing public to read yet
     await check("/api/form", "get", `/api/form?org_id=${ORG_ID}&id=${forms[0].id}`);
