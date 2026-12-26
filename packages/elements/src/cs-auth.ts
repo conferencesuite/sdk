@@ -1,10 +1,10 @@
 import { css, html, nothing } from "lit";
 import type { User } from "@supabase/supabase-js";
-import { type AuthService, createAuthService } from "@conferencesuite/core/auth/service";
+import type { AuthService } from "@conferencesuite/core/auth/service";
 import { type AuthState, type Mode, initialAuthState, reduce } from "@conferencesuite/core/auth/machine";
-import { createSuiteSession } from "@conferencesuite/core/auth/session";
 import type { ResolvedConfig } from "@conferencesuite/core/types";
 import { CsElement } from "./base";
+import { getElementSession } from "./session";
 
 /**
  * `<cs-auth org="MCBIOS">`: a sign-in and sign-up button with an accessible dialog (native `<dialog>`: focus is trapped and
@@ -35,8 +35,8 @@ export class CsAuth extends CsElement {
 
   protected async ready(config: ResolvedConfig) {
     this.stop?.();
-    const session = createSuiteSession(config);
-    this.service = createAuthService(config, { supabase: session.supabase, ensureCookieDomain: session.ensureCookieDomain });
+    // Shared with the other elements on the page, so signing in here is seen by `<cs-registration>`
+    this.service = getElementSession(config).service;
     this.user = await this.service.getUser();
     this.stop = this.service.onChange((u) => {
       const was = this.user;
@@ -63,6 +63,11 @@ export class CsAuth extends CsElement {
   private dispatch(e: Parameters<typeof reduce>[1]) {
     this.auth = reduce(this.auth, e);
     this.requestUpdate();
+  }
+
+  /** Open the dialog from your own code (`document.querySelector("cs-auth").show("signin")`); `<cs-registration>` does this. */
+  show(mode: "signin" | "signup" = "signin") {
+    this.open(mode);
   }
 
   private open(mode: Mode) {

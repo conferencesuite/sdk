@@ -1,12 +1,12 @@
 name: SDK site (API reference and Storybook)
 
 # Publishes two pages to GitHub Pages: the API reference (openapi/, a Swagger UI page, at the root) and Storybook for the
-# web components (storybook/, under /storybook/), each linking to the other. One-time setup:
+# React components and the web components (storybook/, under /storybook/), each linking to the other. One-time setup:
 # Settings > Pages > Build and deployment > Source: GitHub Actions.
 on:
   push:
     branches: [main]
-    paths: ["openapi/**", "storybook/**", "packages/elements/**", "packages/core/**", ".github/workflows/pages.yml"]
+    paths: ["openapi/**", "storybook/**", "packages/elements/**", "packages/ui/**", "packages/react/**", "packages/core/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
