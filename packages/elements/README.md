@@ -11,14 +11,25 @@ Web components for the [Conference Suite](https://github.com/conferencesuite/sdk
 ```html
 <script type="module" src="https://cdn.jsdelivr.net/npm/@conferencesuite/elements"></script>
 
-<cs-registration org="YOUR-SHORT-NAME" register-href="/register" theme="org"></cs-registration>
-<cs-schedule org="YOUR-SHORT-NAME" theme="org"></cs-schedule>
 <cs-auth org="YOUR-SHORT-NAME"></cs-auth>
+<cs-registration org="YOUR-SHORT-NAME" form="registration" theme="org"></cs-registration>
+<cs-schedule org="YOUR-SHORT-NAME" theme="org"></cs-schedule>
 ```
 
-Pin a version in production (`@conferencesuite/elements@0.7.0`). One script registers all three. To load just one, use its own file
-(`/dist/cdn/cs-schedule.min.js`, `cs-registration.min.js`, `cs-auth.min.js`): `<cs-auth>` carries the sign-in client and is the
-largest by far (about 730 KB before compression); the other two are small.
+Each is the whole thing, on your page, with no framework:
+
+- **`<cs-registration>`** takes the registration: your details and the form's questions, the tiers and add-ons the organizers sell (with
+  access codes), then Stripe's embedded checkout. When Stripe sends the person back to the same page it confirms the payment; a
+  registered person sees what they have and can add more add-ons. Whether registration is open, full or already done is the suite's call.
+- **`<cs-schedule>`** is the whole programme: day tabs, search and track/room filters, a session dialog with speakers, "My schedule"
+  bookmarks (kept on the device and, signed in through `<cs-auth>`, synced to the account), the viewer's time zone, calendar feeds and a
+  clean print layout.
+- **`<cs-auth>`** is sign-in, sign-up and password reset in an accessible dialog. The elements on a page share one session, so
+  signing in with `<cs-auth>` is seen by the others.
+
+Pin a version in production (`@conferencesuite/elements@0.10.0`). One script registers all three. To load just one, use its own file
+(`/dist/cdn/cs-schedule.min.js`, `cs-registration.min.js`, `cs-auth.min.js`): each carries the sign-in client (about 750 KB before
+compression), except that Stripe's own script is loaded from Stripe when checkout opens.
 
 With a bundler: `npm i @conferencesuite/elements`, then `import "@conferencesuite/elements"` (or `.../cs-schedule`).
 
@@ -29,12 +40,21 @@ With a bundler: `npm i @conferencesuite/elements`, then `import "@conferencesuit
 | `org` | all | Your organization's short name (required) |
 | `suite-url` | all | Defaults to `https://www.conferencesuite.net` |
 | `theme="org"` | all | Use the colours the organizer chose in the suite's organization settings |
-| `register-href` | `<cs-registration>` | Where the button goes when registration is open (your registration page) |
-| `label` | `<cs-registration>` | The button's text (default "Register now") |
+| `form` | `<cs-registration>` | The registration form's id or short name (an excursions form works too). Required |
+| `return-href` | `<cs-registration>` | The page Stripe sends people back to: a page with this element on it. Default: the current page |
+| `compact` | `<cs-registration>` | Only the status, and a button to `register-href` when open (what 0.8 did) |
+| `register-href`, `label` | `<cs-registration compact>` | Where the button goes, and its text (default "Register now") |
 | `cookie-domain` | `<cs-auth>` | Share the session across subdomains, as in the other packages |
 
-`<cs-auth>` fires `cs-signed-in` and `cs-signed-out` (`event.detail.user`). Registration itself, with Stripe checkout, stays on your
-suite or SDK registration page: the element says whether it is open and links to it.
+## Events and methods
+
+- `<cs-auth>` fires `cs-signed-in` and `cs-signed-out` (`event.detail.user`), and has `show("signin" | "signup")` to open its dialog from your
+  own code.
+- `<cs-registration>` fires `cs-checkout` (the payment form opened), `cs-registered` (`event.detail.email`; the payment is confirmed on
+  return) and `cs-sign-in-request` (the email has an account; it also calls `show("signin")` on the page's `<cs-auth>`, if any).
+
+Without a `<cs-auth>` on the page, someone whose email already has an account is told to sign in and nothing opens: add one, or listen for
+`cs-sign-in-request` and open your own.
 
 ## Theme
 
