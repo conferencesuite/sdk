@@ -186,6 +186,7 @@ test.describe("sign up", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: "Check your email" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Check your email" })).toContainText("conferencesuite.net. If you don't see one, check your spam and junk folders");
     expect(calls.signup[0]).toMatchObject({ email: "new@example.com", data: { fname: "Ada", lname: "Lovelace", institution: "MIT" } });
   });
 });

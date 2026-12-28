@@ -1,4 +1,5 @@
 import { css, html, nothing } from "lit";
+import { SPAM_HINT } from "@conferencesuite/core/email";
 import type { User } from "@supabase/supabase-js";
 import type { AuthService } from "@conferencesuite/core/auth/service";
 import { type AuthState, type Mode, initialAuthState, reduce } from "@conferencesuite/core/auth/machine";
@@ -96,7 +97,7 @@ export class CsAuth extends CsElement {
       if (mode === "reset") {
         this.dispatch({ type: "busy" });
         await svc.resetPassword(v("email"));
-        this.notice = "If that email has an account, a reset link is on its way.";
+        this.notice = `If that email has an account, a reset link is on its way. ${SPAM_HINT}`;
         return this.close();
       }
       if (step === 0) {
@@ -110,7 +111,7 @@ export class CsAuth extends CsElement {
         this.notice = r.linkError ? `Signed in, but we could not add you to this organization: ${r.linkError}.` : "Signed in.";
       } else {
         const r = await svc.signUp({ email, password: String(data.get("password") ?? ""), fname: v("fname"), lname: v("lname"), institution: v("institution"), linking });
-        this.notice = r.kind === "confirmEmail" ? "Check your email to confirm your account." : "Welcome! You are signed in.";
+        this.notice = r.kind === "confirmEmail" ? `Check your email to confirm your account. ${SPAM_HINT}` : "Welcome! You are signed in.";
       }
       this.close();
     } catch (err) {

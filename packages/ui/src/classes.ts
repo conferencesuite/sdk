@@ -22,6 +22,7 @@ export const ui = {
   statusInfo: "alert bg-base-200 text-base-content border border-info text-sm",
   statusError: "alert bg-base-200 text-base-content border border-error text-sm",
   notice: "toast toast-end toast-bottom z-[80]",
+  emailHint: "alert bg-base-200 text-base-content border border-warning text-sm",
   noticeBody: "alert bg-base-200 text-base-content border border-success shadow-lg",
   menuContent:
     "bg-base-100 border border-base-300 rounded-box shadow-lg p-2 min-w-56 z-[70] outline-none",

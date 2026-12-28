@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { SPAM_HINT } from "@conferencesuite/core/email";
 import { loadStripe } from "@stripe/stripe-js";
 import type { User } from "@supabase/supabase-js";
 import { checkEmail } from "@conferencesuite/core/auth/api";
@@ -496,6 +497,7 @@ export class CsRegistration extends CsElement {
             Thank you. Your payment went through${r.email ? html` and Stripe will email a receipt to ${r.email}` : nothing}.
             ${r.saved ? nothing : ` Your ${r.addonsOnly ? "order" : "registration"} is recorded with your payment.`}
           </p>
+          ${r.email ? html`<p role="note" class="notice">${SPAM_HINT} Stripe sends its own receipt, so look there for that one too.</p>` : nothing}
           ${home}
         </div>`;
       case "save_failed":

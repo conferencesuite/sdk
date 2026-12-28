@@ -11,6 +11,9 @@ export { resolveOrg } from "./org";
 export { orgThemeVars } from "./theme";
 export type { OrgThemeMode } from "./theme";
 
+// Email
+export { EMAIL_FROM_DOMAIN, SPAM_HINT } from "./email";
+
 // Auth
 export { checkEmail, getOrg, linkAccount } from "./auth/api";
 export type { OrgPublic } from "./auth/api";

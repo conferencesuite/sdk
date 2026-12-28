@@ -1,5 +1,6 @@
 "use client";
 
+import { SPAM_HINT } from "@conferencesuite/core/email";
 import { Mail } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { resolveOrg } from "@conferencesuite/core/org";
@@ -281,6 +282,9 @@ function Filled({
               ? "It is saved to your account, and we emailed you a confirmation."
               : "Thank you. Check your email for a confirmation."}
           </p>
+          <p role="note" className={ui.emailHint}>
+            {SPAM_HINT}
+          </p>
           {allowMultiple && (
             <div>
               <button
@@ -442,7 +446,7 @@ function SignedInCard({ email, profile }: { email: string; profile: Partial<Deta
           <span className="truncate">{email}</span>
         </p>
         <p className="mt-1 text-xs text-base-content/70">
-          This is saved to your account. We emailed a confirmation when it arrives.
+          This is saved to your account. We emailed a confirmation when it arrives. {SPAM_HINT}
         </p>
       </div>
     </div>

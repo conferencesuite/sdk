@@ -1,3 +1,4 @@
+import { SPAM_HINT } from "../email";
 import type { Session, SupabaseClient, User } from "@supabase/supabase-js";
 import { SuiteError } from "../errors";
 import type { ResolvedConfig } from "../types";
@@ -22,7 +23,7 @@ function firstIssue(error: { issues: { message: string }[] }): SuiteError {
 function authError(message: string, status?: number): SuiteError {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials")) return new SuiteError("Wrong email or password.", "invalid_credentials", status);
-  if (m.includes("email not confirmed")) return new SuiteError("Confirm your email first. Check your inbox for the link.", "email_not_confirmed", status);
+  if (m.includes("email not confirmed")) return new SuiteError(`Confirm your email first. Check your inbox for the link. ${SPAM_HINT}`, "email_not_confirmed", status);
   if (m.includes("rate limit")) return new SuiteError("Too many requests for this email. Try again later.", "rate_limited", status);
   if (m.includes("failed to fetch") || m.includes("network") || m.includes("fetch failed"))
     return new SuiteError("We could not reach the server. Check your connection and try again.", "network", status);
