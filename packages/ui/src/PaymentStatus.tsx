@@ -1,5 +1,6 @@
 "use client";
 
+import { SPAM_HINT } from "@conferencesuite/core/email";
 import { useEffect, useRef, useState } from "react";
 import { resolveOrg } from "@conferencesuite/core/org";
 import { registrationMessage } from "@conferencesuite/core/registration/errors";
@@ -146,6 +147,11 @@ export function PaymentStatus({
               Thank you. Your payment went through{view.email ? <> and Stripe will email a receipt to {view.email}</> : null}.
               {!view.saved && ` Your ${view.addonsOnly ? "order" : "registration"} is recorded with your payment.`}
             </p>
+            {view.email && (
+              <p role="note" className={ui.emailHint}>
+                {SPAM_HINT} Stripe sends its own receipt, so look there for that one too.
+              </p>
+            )}
             <a href={homeHref} className="btn self-start">
               Back to home
             </a>

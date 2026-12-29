@@ -11,6 +11,7 @@ Adding a name is a minor bump; removing or changing one is a breaking change. Pr
 | Area | Names |
 |---|---|
 | Config, errors | `SuiteConfig` (`org` short name, `suiteUrl`, optional `cookieDomain`, `registrationFormId`), `resolveOrg`, `orgThemeVars`, `OrgThemeMode`, `ResolvedConfig` (what the calls below take; get it from `resolveOrg`, never build one by hand), `SuiteError`, `toSuiteError` |
+| Email | `EMAIL_FROM_DOMAIN`, `SPAM_HINT` |
 | Auth | `createAuthService`, `AuthService`, `SignInResult`, `SignUpResult`, `createSuiteSession`, `SuiteSession`, `checkEmail`, `getOrg`, `OrgPublic`, `linkAccount` |
 | Registration | `getCatalog`, `createFormCheckout`, `getCheckoutStatus`, `getMembership`, `getProfile`, `registrationState`, `RegistrationState`, `formatDay`, `registrationMessage`, `RegistrationCode`, `isAccountExists`; types `Catalog`, `CatalogTier`, `CatalogAddon`, `CatalogOffer`, `Selection`, `RegistrationWindow`, `Membership`, `CheckoutStatus` |
 | Forms | `getPublicForm`, `submitForm`, `PublicForm` (with `banner`), `FormBanner`, `FormField`, `FieldValue`, `PersonValue`, `validateValues`, `validateDetails`, `buildSubmissionData`, `checkUploads`, `signUploads`, `uploadFiles`, `getEntryHistory`, `EntryVersion`, `FileCheck`, `SignedUpload`, `UploadItem`, `UploadOutcome`, `UploadProgress` |

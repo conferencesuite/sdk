@@ -1,5 +1,6 @@
 "use client";
 
+import { SPAM_HINT } from "@conferencesuite/core/email";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { resolveOrg } from "@conferencesuite/core/org";
@@ -156,7 +157,7 @@ export function AuthProvider({
           const res = await svc.signUp({ ...v, linking: state.linking });
           dispatch({ type: "done" });
           if (res.kind === "confirmEmail") {
-            setNotice("Check your email and open the confirmation link, then come back and sign in.");
+            setNotice(`Check your email and open the confirmation link, then come back and sign in. ${SPAM_HINT}`);
           } else {
             setNotice(res.linkError ? `Welcome! We could not add your account to this organization: ${res.linkError}.` : "Welcome!");
             onSignedInRef.current?.(res.user);
@@ -168,7 +169,7 @@ export function AuthProvider({
           // No redirectTo: the suite's email function decides where the link goes (the Conference Suite reset page)
           await svc.resetPassword(email);
           dispatch({ type: "done" });
-          setNotice("If an account exists for that email, a reset link is on its way. It opens Conference Suite, where you choose a new password; then sign in here again.");
+          setNotice(`If an account exists for that email, a reset link is on its way. It opens Conference Suite, where you choose a new password; then sign in here again. ${SPAM_HINT}`);
         }),
 
       signOut: async () => {
