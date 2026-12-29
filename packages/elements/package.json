@@ -1,6 +1,6 @@
 {
   "name": "@conferencesuite/elements",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Conference Suite web components (<cs-auth>, <cs-schedule>, <cs-registration>) for plain HTML, WordPress and Vue sites: sign-in, the schedule, and the whole registration with Stripe checkout.",
   "license": "Apache-2.0",
   "type": "module",

@@ -1,5 +1,12 @@
 # @conferencesuite/next
 
+## 0.11.0
+
+### Patch Changes
+
+- Updated dependencies [d30fb47]
+  - @conferencesuite/core@0.11.0
+
 ## 0.9.0
 
 ### Patch Changes

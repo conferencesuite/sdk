@@ -1,5 +1,17 @@
 # @conferencesuite/ui
 
+## 0.11.0
+
+### Minor Changes
+
+- d30fb47: Every message that tells someone to expect an email now says it comes from conferencesuite.net and to check spam and junk folders. New in core: `EMAIL_FROM_DOMAIN`, `SPAM_HINT`. `AuthNotice` no longer auto-dismisses those notices.
+
+### Patch Changes
+
+- Updated dependencies [d30fb47]
+  - @conferencesuite/core@0.11.0
+  - @conferencesuite/react@0.11.0
+
 ## 0.9.0
 
 ### Minor Changes
